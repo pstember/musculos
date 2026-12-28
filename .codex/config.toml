@@ -1,0 +1,12 @@
+# Codex CLI config for this project.
+#
+# No MCP servers are wired here by default. The project this template was
+# extracted from had a SonarQube MCP server wired in — that's org-licensed
+# tooling, stripped out of this template. If you get access to Sonar (or any
+# other MCP server) on a project bootstrapped from this template, add it
+# under an [mcp_servers.<name>] table here; see Codex's own docs for the
+# exact schema, since it's changed between versions.
+
+# [mcp_servers.example]
+# command = "example-mcp-server"
+# args = ["--project", "example"]

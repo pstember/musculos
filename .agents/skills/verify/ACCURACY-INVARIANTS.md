@@ -26,3 +26,15 @@ This file is an **append-only** log of bug classes or review gaps this project's
 The first mobile review found that navigating in a second tab could overwrite recently checked sets in another tab. Open two tabs, record a warm-up and nonconsecutive sets in the first, change days in the second and reload. The marks must survive. Check that CSV export identifies each completed set and keeps warm-ups separate.
 
 Automated in [the workout test](../../../tests/workout.cjs).
+
+### Global figure styles leaking into new drawings
+
+The muscle map sets `stroke-width` on every `figure path`. The first movement drawings used a `stroke-width` attribute, which that rule overrode, so solid limbs became thin sticks in the page while an isolated preview looked right. Check new SVG drawings inside the real page, on a phone and a desktop width.
+
+Automated in [the workout test](../../../tests/workout.cjs).
+
+### Overlapping screen lock requests
+
+Two quick calls to `awake()` each requested a lock, and only the last could be released. The screen then stayed on after the timer stopped. Check that async browser resources have one owner and that a fast start and pause releases them.
+
+Automated in [the workout test](../../../tests/workout.cjs).

@@ -123,6 +123,15 @@ document.addEventListener('click',ev=>{
  if(b.dataset.set!=null)markSet(Number(b.dataset.set));
  if(b.id==='prepSet')checkPrep();
 });
+// Redrawing a control removes the focused button. Put keyboard focus back on its replacement.
+let refocus;
+document.addEventListener('click',ev=>{
+ clearTimeout(refocus);
+ const b=ev.target.closest('button');if(!b)return;
+ const attr=['data-set','data-part','data-day'].find(a=>b.hasAttribute(a));
+ const same=attr?`[${attr}="${b.getAttribute(attr)}"]`:b.id?'#'+b.id:b.closest('#plan')&&b.dataset.ex?`#plan [data-ex="${b.dataset.ex}"]`:'';
+ if(same)refocus=setTimeout(()=>{if(document.activeElement===document.body&&!$('modal').open)document.querySelector(same)?.focus({preventScroll:true})})
+},true);
 $('week').onchange=e=>navigate(+e.target.value,d,0);
 function drawQuick(){
  if(d===6)return;
@@ -132,9 +141,9 @@ function drawQuick(){
  const lift=e.type==='lift'&&!isWarm;
  const last=next!==undefined&&a.filter(Boolean).length+1===count(e);
  const waiting=timer.active||(timer.elapsed>0&&!timer.finished);
- const step=next===undefined?'Completed':e.type==='lift'||e.type==='hold'?'Set '+(next+1)+' of '+count(e)+' · '+e.reps+(e.side?' each side':'') :dose(e);
+ const step=next===undefined?'Completed':e.type==='lift'||e.type==='hold'?'Set '+(next+1)+' of '+count(e)+' · '+(/^[\d–]+$/.test(e.reps)?e.reps+' reps':e.reps)+(e.side?' each side':'') :dose(e);
  $('thumb').innerHTML=`<button class="thumb-plan" aria-label="Return to full session plan">${ic('list')}<span>Plan</span></button>
- <button class="thumb-focus" aria-label="View technique and muscles for ${e.name}"><strong>${e.name}</strong><span>${step}</span></button>
+ <button class="thumb-focus" aria-label="View movement and tips for ${e.name}"><strong>${e.name}</strong><span>${step}</span></button>
  <button class="thumb-move" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button>
  <button class="thumb-move" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button>`;
  $('thumb').querySelector('.thumb-plan').onclick=goTop;

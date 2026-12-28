@@ -138,6 +138,109 @@ async function verify(browser) {
   const csv = fs.readFileSync(await (await pending).path(),'utf8');
   assert(csv.includes('"1, 3","Done","Done","45 kg × 2"'));
   await tap('#close');
+
+  // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
+  const drawings = await p.evaluate(() => {
+    const issues = [];
+    for (const name of new Set(days.flatMap(day => day.ex.map(e => e.name)))) {
+      if (!moves[name]) { issues.push(name+': no movement'); continue; }
+      for (const m of moves[name].parts || [moves[name]]) {
+        if (m.tips.length!==3 || m.tips.some(t => !t)) issues.push(name+': tips');
+        if (m.at.length!==(m.show||m.p).length) issues.push(name+': labels');
+        const [x,y,wide,high] = m.box || [0,0,200,200];
+        m.p.forEach((pose,k) => {
+          const next = m.p[(k+1)%m.p.length];
+          for (const t of m.cycle||k<m.p.length-1 ? [0,.25,.5,.75,1] : [0]) {
+            const J = poseAt(m,pose,next,t), span = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+            for (const part of ['head','w','w2','e','e2','k','k2','f','f2']) {
+              const q = J[part];
+              if (q && !(q[0]>=x && q[0]<=x+wide && q[1]>=y && q[1]<=y+high)) issues.push([name,part,'out of frame',t,q].join(' '));
+            }
+            for (const [a,b,max] of [['sh','e',33],['e','w',33],['hip','k',46],['k','f',46]])
+              if (J[a] && J[b] && span(J[a],J[b])>max) issues.push([name,a,b,'stretched',t,span(J[a],J[b])].join(' '));
+          }
+        });
+        if (/NaN|undefined/.test(m.at.map((_,k) => drawMove(m,k)).join('')+frameAt(m,.3))) issues.push(name+': bad path');
+      }
+    }
+    return issues;
+  });
+  assert.deepEqual(drawings,[]);
+  await tap('.item[data-ex="1"]');
+  assert.equal(await p.locator('#stills figure').count(),2);
+  assert.equal(await p.locator('#form dd').count(),3);
+  assert.equal(await p.locator('#stills path.mv-near').first().evaluate(el => getComputedStyle(el).strokeWidth),'9px');
+  await tap('#playMove');
+  assert.equal(await p.locator('#reel').isVisible(),true);
+  const still = await p.locator('#reel svg').innerHTML();
+  await p.waitForFunction(old => document.querySelector('#reel svg').innerHTML!==old,still);
+  await tap('#playMove');
+  assert.equal(await p.locator('#stills').isVisible(),true);
+  await tap('#playMove');
+  await tap('#thumb [data-ex="2"]');
+  assert.equal(await p.evaluate(() => moveFrame),0);
+
+  // Editing a running rest and cancelling must not pause it.
+  await tap('#quick');
+  await tap('#clock');
+  await tap('#close');
+  assert.equal(await p.evaluate(() => timer.active),true);
+  await tap('#reset');
+  // Pausing releases the only screen lock, even when requests overlap.
+  await p.evaluate(() => {
+    window.held = 0; wake = null;
+    Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request: async () => {
+      await new Promise(done => setTimeout(done,15));
+      held++; const heard = [];
+      return { addEventListener: (_,f) => heard.push(f), release: async () => { held--; heard.forEach(f => f()); } };
+    }}});
+  });
+  await tap('#trigger');
+  await p.waitForFunction(() => held===1);
+  await p.waitForTimeout(40);
+  assert.equal(await p.evaluate(() => held),1);
+  await tap('#trigger');
+  await p.waitForFunction(() => held===0);
+  // A fast start and pause must not strand a lock either.
+  await p.evaluate(() => { $('trigger').click(); $('trigger').click(); });
+  await p.waitForTimeout(60);
+  assert.equal(await p.evaluate(() => held),0);
+  // Restarting while the old lock is being released must take a new one.
+  await p.evaluate(() => $('trigger').click());
+  await p.waitForFunction(() => held===1);
+  await p.evaluate(() => { $('trigger').click(); $('trigger').click(); });
+  await p.waitForTimeout(80);
+  assert.equal(await p.evaluate(() => held),1);
+  await tap('#reset');
+  await p.waitForFunction(() => held===0);
+  // Audio resumes after iOS interrupts it.
+  assert.equal(await p.evaluate(() => {
+    let resumed = false; const before = ctx;
+    ctx = { state:'interrupted', resume() { resumed = true; return Promise.resolve(); } };
+    initSound(); ctx = before; return resumed;
+  }),true);
+  // Keyboard focus survives a redraw.
+  await p.focus('[data-set="0"]');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.activeElement.dataset.set==='0');
+  // The circuit drawing follows the timer.
+  await tap('.thumb-plan');
+  await tap('[data-day="2"]');
+  if (await p.locator('#confirm').isVisible()) await tap('#confirm');
+  await tap('.item[data-ex="4"]');
+  await tap('#skip');
+  assert.equal(await p.getAttribute('[data-part="1"]','aria-pressed'),'true');
+  await tap('#reset');
+  assert.equal(await p.getAttribute('[data-part="0"]','aria-pressed'),'true');
+  // An unreadable log is kept aside and saving still works.
+  await p.evaluate(() => localStorage.setItem(storeKey,'{damaged'));
+  await p.reload();
+  await tap('[data-set="0"]');
+  assert.equal(await read('#save'),'Saved in this browser');
+  assert.equal(await p.evaluate(() => localStorage.getItem(storeKey+'-damaged')),'{damaged');
+  await p.reload();
+  assert.equal(await p.locator('.set.checked').count(),1);
+  console.log('Passed movement drawings, tips, screen lock, sound recovery, focus and damaged storage.');
   console.log('Passed timers, system appearance, warm-ups, navigation, muscle maps, multi-tab storage and CSV.');
 
   for (const [width,height,bottom,top] of [

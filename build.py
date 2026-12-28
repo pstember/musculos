@@ -7,12 +7,12 @@ public = root / 'public'
 src = root / 'src'
 
 def concat(*filenames):
-    return '\n'.join((src / filename).read_text() for filename in filenames)
+    return '\n'.join((src / filename).read_text(encoding='utf-8') for filename in filenames)
 
 page = concat('index.html').replace('@@styles', concat('fonts.css', 'style.css'))
-page = page.replace('@@js', concat('data.js', 'ui.js', 'session.js', 'clock.js'))
+page = page.replace('@@js', concat('data.js', 'moves.js', 'ui.js', 'session.js', 'clock.js'))
 assert '@@' not in page
-(public / 'index.html').write_text(page)
+(public / 'index.html').write_text(page, encoding='utf-8')
 # The offline version lives next to the PDF in the ZIP.
 portable = page.replace('workout.pdf', 'V-Taper-Phone.pdf').replace(
     '<a class="border" href="workout.zip" download>Download ZIP</a>', '')

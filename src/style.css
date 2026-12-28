@@ -41,7 +41,7 @@ aside .progress{margin:0 10px 13px}
 .item .dot{width:18px;height:18px;border-radius:100%;border:1.5px solid #555b62;display:grid;place-items:center}
 .dot.checked,.set.checked{background:var(--lime);border-color:var(--lime);color:var(--bg)}
 .item .dot.checked svg{width:14px;height:14px;color:#142105}
-#work{display:grid;grid-template-columns:51% 49%;grid-template-rows:1fr auto;grid-template-areas:'ex map' 'timer timer';overflow:hidden;min-height:538px}
+#work{display:grid;grid-template-columns:51% 49%;grid-template-rows:auto 1fr auto;grid-template-areas:'ex move' 'form map' 'timer timer';overflow:clip;min-height:538px}
 #bodymap{grid-area:map;position:relative;display:flex;flex-direction:column;border-left:1px solid var(--line);padding:16px 22px 20px;background:radial-gradient(ellipse at 50% 48%,#2b3037aa,transparent 67%),#171a1d;justify-content:space-between}
 #bodymap:before{content:'';position:absolute;inset:0;background-image:linear-gradient(#abbaca0b 1px,transparent 1px),linear-gradient(90deg,#abbaca0b 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(transparent,#000 23%,#000 65%,transparent 86%);pointer-events:none}
 .map-title,.kicker,.figcap,figcaption,.small{text-transform:uppercase;font-size:11px;letter-spacing:.12em;font-weight:710;color:#aeb4bc}
@@ -162,6 +162,42 @@ body{padding-top:var(--pad-top)}
  #exercise h2{margin:12px 0}.metrics{padding-block:9px;margin-bottom:12px}.cue{margin-bottom:10px;font-size:13px}
 }
 
+/* Movement illustrations and technique tips */
+:root{--body-near:#a9b3bd;--body-far:#626b75;--gear:#e9edf1;--gear-soft:#454d55;--water:#2b5a7a55}
+#movement{grid-area:move;border-left:1px solid var(--line);padding:16px 20px 14px;background:#171a1d;display:flex;flex-direction:column}
+#movement .link{display:inline-flex;gap:6px;text-transform:none;letter-spacing:0;white-space:nowrap}
+#movement .link .icon{width:14px;height:14px}
+#movement .zones{margin:8px 0 0;flex:none}
+.stills{display:flex;gap:10px;flex:1;align-items:center;margin-top:8px}
+.stills figure{flex:1;width:auto;max-width:none;min-width:0;align-self:center}
+.stills svg,#reel svg{height:auto;width:100%;max-height:290px;overflow:hidden}
+.stills figcaption{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:570;line-height:1.35;color:var(--sub);min-height:2.7em;margin-top:6px}
+.stills figcaption b{color:var(--lime);margin-right:5px}
+#reel{display:flex;justify-content:center;margin-top:8px}#reel svg{height:100%;max-height:none}
+#movement svg:not(.icon) :is(path,circle,rect){fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round}
+#movement svg:not(.icon) path.mv-near{stroke:var(--body-near)}#movement svg:not(.icon) path.mv-far{stroke:var(--body-far)}
+#movement svg:not(.icon) path.mv-edge{stroke:#171a1d}
+#movement svg:not(.icon) .mv-near.mv-fill{fill:var(--body-near)}#movement svg:not(.icon) .mv-far.mv-fill{fill:var(--body-far)}
+#movement svg:not(.icon) .mv-edge.mv-fill{fill:#171a1d}
+#movement svg:not(.icon) path.mv-line{stroke:var(--gear)}#movement svg:not(.icon) circle.mv-gear{fill:var(--gear)}
+#movement svg:not(.icon) circle.mv-hole{fill:var(--gear-soft)}
+#movement svg:not(.icon) path.mv-pad{stroke:var(--gear-soft)}#movement svg:not(.icon) :is(circle.mv-pad,rect.mv-seat){fill:var(--gear-soft)}
+#movement svg:not(.icon) path.mv-cable{stroke:var(--gear)}
+#movement svg:not(.icon) circle.mv-plate{fill:color-mix(in srgb,var(--gear) 16%,transparent);stroke:var(--gear);stroke-width:3.5}
+#movement svg:not(.icon) path.mv-floor{stroke:var(--gear-soft)}#movement svg:not(.icon) path.mv-water{fill:var(--water)}
+#movement svg:not(.icon) path.mv-trail{stroke:var(--mark);stroke-dasharray:1 6}#movement svg:not(.icon) path.mv-tip{stroke:var(--mark)}
+#movement svg:not(.icon) circle.mv-spot{fill:color-mix(in srgb,var(--mark) 45%,transparent)}
+:root{--mark:#c3f956}
+#form{grid-area:form;margin:0;padding:18px 22px;border-top:1px solid var(--line);display:grid;gap:14px;align-content:center}
+#form dt{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:680;color:var(--lime)}
+#form dt .icon{width:15px;height:15px}#form .avoid dt{color:var(--prep)}
+#form dd{margin:4px 0 0 22px;font-size:14px;line-height:1.5;color:var(--sub)}
+#bodymap{border-top:1px solid var(--line)}
+@media(min-width:961px){
+ #timer{position:sticky;bottom:0;z-index:2}
+ #figures svg{height:225px}
+}
+
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
  :root{--gutter:14px;--pad-bottom:env(safe-area-inset-bottom,0px);--dock-size:calc(119px + var(--pad-bottom))}
@@ -209,17 +245,24 @@ body{padding-top:var(--pad-top)}
  .metrics{order:2;margin:0 16px;padding:10px 0 12px;border-bottom:0}
  .metric{flex-direction:row;align-items:center;gap:8px;justify-content:center;padding:0}
  .metric strong{font-size:23px}.small{font-size:11px}
- #bodymap{order:3;border:0;border-block:1px solid var(--line);padding:12px 16px 14px}
- .map-title{position:absolute;top:7px;right:8px;z-index:1}
- .map-title span{display:none}
- .map-title .bare{margin:0;padding:0;width:44px;min-height:44px}
+ #movement{order:3;border:0;border-block:1px solid var(--line);padding:4px 12px 10px}
+ #movement .map-title{position:static;padding-left:4px}#movement .map-title span{display:inline}
+ #movement .link{min-height:44px;font-size:14px;padding:0 4px}
+ #movement .zones button{min-height:44px}
+ .stills{gap:8px;margin-top:0}
+ #form{order:5;border:0;padding:4px 16px 16px}
+ #form dd{font-size:15px}#form dt{font-size:14px}
+ #bodymap{order:8;border:0;border-top:1px solid var(--line);padding:12px 16px 14px}
+ #bodymap .map-title{position:absolute;top:7px;right:8px;z-index:1}
+ #bodymap .map-title span{display:none}
+ #bodymap .map-title .bare{margin:0;padding:0;width:44px;min-height:44px}
  #figures{margin:0 0 12px;gap:4%}#figures figure{width:41%}
  #figures svg{height:clamp(175px,25svh,253px)}
  figcaption{margin-top:4px;font-size:10px}#legend{gap:4px}.key{font-size:12.5px;grid-template-columns:8px 73px 1fr;gap:7px}
- .sets{order:5;padding:0 16px 8px}.setinfo{margin:0 0 3px}.setinfo .link{min-height:44px;font-size:14px}
+ .sets{order:7;padding:0 16px 18px}.setinfo{margin:0 0 3px}.setinfo .link{min-height:44px;font-size:14px}
  .set{min-height:48px}.setrow{gap:9px}
- .cue{order:6;font-size:15px;margin:6px 16px 17px}
- .prepbox{order:4;margin:13px 14px 0;width:calc(100% - 28px);font-size:14px}
+ .cue{order:4;font-size:15px;margin:14px 16px 12px}
+ .prepbox{order:6;margin:0 14px 10px;width:calc(100% - 28px);font-size:14px}
  .prepbox small{font-size:13.5px}
  #tip{font-size:14px;align-items:start;padding:18px 4px;gap:9px}
  footer{margin:0 0 calc(var(--dock-size) + 20px);gap:8px;font-size:12px}
@@ -246,7 +289,7 @@ body{padding-top:var(--pad-top)}
  .thumb-move svg{width:23px;height:23px}
  .thumb-focus{flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:0 5px}
  .thumb-focus strong{display:block;font-size:14px;font-weight:660;letter-spacing:-.025em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .thumb-focus span{color:var(--muted);font-size:12px}
+ .thumb-focus span{color:var(--muted);font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #timer{background:none;min-height:50px;gap:5px;padding:0;border:0}
  #timer .progress{top:-60px;left:calc(-1 * var(--gutter));right:calc(-1 * var(--gutter));height:3px}
  .readout{font-size:32px;margin-top:0;justify-content:flex-start}
@@ -326,6 +369,9 @@ body{padding-top:var(--pad-top)}
  .digits.warn{color:var(--prep)}
  #bodymap{background:radial-gradient(ellipse at center,#fdfefd,#eef2f2)}
  #bodymap:before{background-image:linear-gradient(#0a36350a 1px,transparent 1px),linear-gradient(90deg,#0a36350a 1px,transparent 1px)}
+ :root{--body-near:#7d8d96;--body-far:#bac5ca;--gear:#25343a;--gear-soft:#cbd5d4;--water:#8cc4e866;--mark:#3e8a12}
+ #movement{background:#f8faf9}
+ #movement svg:not(.icon) path.mv-edge{stroke:#f8faf9}#movement svg:not(.icon) .mv-edge.mv-fill{fill:#f8faf9}
  figure path{fill:#b3bdc2;stroke:#ecf0f1}
  figure path.outline{fill:#f4f6f6;stroke:#9aa8b1}
  figure path[data-m=head],figure path[data-m=hair]{fill:#b4c1c7}

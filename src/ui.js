@@ -19,6 +19,7 @@ const icons={
  pen:'<path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/>',
  moon:'<path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10z"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
+ pin:'<path d="M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2"/>',
  bolt:'<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>'
 };
 function ic(n){return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n]}</svg>`}
@@ -29,7 +30,11 @@ const validLog=v=>v?.marks&&v.notes&&v.prefs&&Array.isArray(v.pos);
 let saved='';
 try{
  saved=localStorage.getItem(storeKey);
- const v=JSON.parse(saved);
+ let v=null;
+ try{v=JSON.parse(saved)}catch{
+  // Keep a copy of an unreadable log, then carry on saving to a fresh one.
+  localStorage.setItem(storeKey+'-damaged',saved);localStorage.removeItem(storeKey);saved=null
+ }
  if(validLog(v)){
   mem=v;
   let [wk,dy,ex]=v.pos;
@@ -121,13 +126,13 @@ function renderExercise(){
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
  <h2 aria-live="polite">${e.name}</h2><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}</p><div id="sets" class="sets"></div>`;
- paint(e.p,e.s);renderSets();
+ movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
 function render(){
  const x=days[d],off=d===6;
- renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;
+ renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;if(off)stopMove();
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
- if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Back to Monday')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
+ if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
  $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
  plan();renderExercise();drawClock();drawSession()
 }
@@ -152,7 +157,7 @@ $('expand').onclick=()=>{
  updateZoom();
  document.querySelectorAll('[data-zoom]').forEach(el=>el.onclick=()=>zoomMap(el.dataset.zoom));
 };
-$('about').onclick=()=>showDialog('About the muscle maps','<p>'+mapinfo+'</p><p>Illustrations adapted from react-native-body-highlighter, © 2022 ELABBASSI Hicham, under the MIT licence. Fonts are Inter and Barlow Condensed, used under the SIL Open Font License.</p>');
+$('about').onclick=()=>showDialog('About the illustrations','<h3>Movements</h3><p>The figures show the main positions. The dashed arrow shows the path between them. Adjust the range to what feels comfortable for you. Stop if a movement hurts.</p><h3>Muscle maps</h3><p>'+mapinfo+'</p><p>Muscle maps adapted from react-native-body-highlighter, © 2022 ELABBASSI Hicham, under the MIT licence. Fonts are Inter and Barlow Condensed, used under the SIL Open Font License.</p>');
 function openLog(single){
  const list=single?[current()]:days[d].ex;
  const rows=list.map((e,j)=>{
@@ -181,5 +186,5 @@ $('guide').onclick=()=>showDialog('Three-week guide','<h3>Save for offline use</
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
  '<h3>Track your V-taper</h3><p>Compare strict pull-up reps and lateral raises at the same weight. Check whether the same circuit feels easier. Visible changes often take longer than three weeks.</p>'+
- '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its muscle map and technique. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+
+ '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its movement, tips and muscle map. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+
  '<h3>Saving results</h3><p>Results stay in this browser when storage is available. Timers stop on page reload. Export a CSV from Logbook for a separate copy.</p>');

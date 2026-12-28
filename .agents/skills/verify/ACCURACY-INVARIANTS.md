@@ -20,3 +20,9 @@ This file is an **append-only** log of bug classes or review gaps this project's
 **Promoted to automation:** <yes/no — if yes, where>
 
 -->
+
+### Training log across tabs
+
+The first mobile review found that navigating in a second tab could overwrite recently checked sets in another tab. Open two tabs, record a warm-up and nonconsecutive sets in the first, change days in the second and reload. The marks must survive. Check that CSV export identifies each completed set and keeps warm-ups separate.
+
+Automated in [the workout test](../../../tests/workout.cjs).

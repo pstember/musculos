@@ -1,4 +1,4 @@
-# [PROJECT_NAME]
+# Musculos
 
 This repository uses `AGENTS.md` for detailed agent-facing instructions and `README.md` as the source of truth for what this project is, its Documentation Map, and current status. Do not maintain a separate competing specification in this file — if you find yourself writing more than a pointer here, that content belongs in `AGENTS.md` or `README.md` instead.
 

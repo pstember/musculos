@@ -16,13 +16,12 @@ Get the diff against the base branch (e.g. `git diff main...HEAD`). Classify it:
 
 ## Phase 2 — Deterministic gate battery
 
-Run this project's actual quality gates. <!-- TODO: replace the placeholder below with real commands once this project has a stack; keep the phase structure. -->
+Run this project's actual quality gates. There is no linter or type checker yet.
 
 ```
-<!-- TODO: lint command -->
-<!-- TODO: typecheck command -->
-<!-- TODO: test command (prefer running only tests affected by the diff when the tooling supports it) -->
-<!-- TODO: build command -->
+python3 build.py
+node tests/workout.cjs
+git status --short public   # commit any rebuilt files
 ```
 
 A gate that isn't actually run isn't a gate — don't mark this phase complete without having executed the commands.

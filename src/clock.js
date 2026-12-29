@@ -1,12 +1,12 @@
 const blank=()=>({active:false,since:0,elapsed:0,finished:false,part:0});
-let timer=blank(),session=blank(),isWarm=false,ctx,wake;
+let timer=blank(),session=blank(),isWarm=false,ctx,wake,waking=false,recheck=false;
 const secs=t=>t.elapsed+(t.active?Math.max(0,(Date.now()-t.since)/1000):0);
 const fmt=n=>{n=Math.max(0,n);return (n>=3600?Math.floor(n/3600)+':':'')+num(Math.floor(n/60)%60)+':'+num(n%60)};
 const stop=t=>{t.elapsed=secs(t);t.active=false};
 const start=t=>{t.active=true;t.since=Date.now();initSound();awake()};
 function initSound(){
  if(!mem.sound)return;
- try{ctx??=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume().catch(()=>{})}catch{}
+ try{ctx??=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{})}catch{}
 }
 function beep(final){
  if(!mem.sound)return;
@@ -23,14 +23,20 @@ function soundIcon(){
  $('sound').innerHTML=ic(mem.sound?'sound':'mute');$('sound').setAttribute('aria-pressed',mem.sound);$('sound').title=mem.sound?'Mute timer sounds':'Enable timer sounds';
 }
 $('sound').onclick=()=>{mem.sound=!mem.sound;persist();soundIcon();if(mem.sound){initSound();beep(false)}notify(mem.sound?'Timer sounds on':'Timer sounds muted')};
+// Hold one screen lock at most. Overlapping requests would leave a lock that nothing releases.
 async function awake(){
+ if(waking){recheck=true;return}
+ waking=true;recheck=false;
+ const wanted=()=>timer.active||session.active;
  try{
-  if(timer.active||session.active){
-   if(!wake&&document.visibilityState==='visible'&&navigator.wakeLock){
-    wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)
-   }
-  }else if(wake){await wake.release();wake=null}
+  if(wanted()&&!wake&&document.visibilityState==='visible'&&navigator.wakeLock){
+   const lock=await navigator.wakeLock.request('screen');
+   wake=lock;lock.addEventListener('release',()=>{if(wake===lock)wake=null})
+  }
+  if(!wanted()&&wake){const lock=wake;wake=null;await lock.release()}
  }catch{}
+ waking=false;
+ if(recheck)awake();
 }
 function drawSession(){
  const a=session.active,f=session.finished;
@@ -39,6 +45,7 @@ function drawSession(){
   if(session.active)stop(session);else{if(session.finished)session=blank();start(session)}
   drawSession();awake()
  };
+ saveTimers();
  if($('sessionReset'))$('sessionReset').onclick=()=>{session=blank();drawSession();awake()}
 }
 function config(){
@@ -66,7 +73,6 @@ function setTime(s){
  timer=blank();timer.custom=s;drawClock();awake()
 }
 function editTime(){
- if(timer.active)stop(timer);drawClock();awake();
  const v=config()[0].dur;
  showDialog('Custom rest time',`<form id="custom"><div class="row"><label>Minutes<input required id="min" type="number" min="0" max="59" value="${Math.floor(v/60)}"></label><label>Seconds<input id="sec" required type="number" min="0" max="59" value="${v%60}"></label></div><p>Choose a duration between one second and 59 minutes 59 seconds.</p><button class="solid">Set timer</button></form>`);
  $('custom').onsubmit=ev=>{ev.preventDefault();const s=+$('min').value*60+(+$('sec').value);if(s<1){$('sec').value=1;return}closeDialog();setTime(s)};
@@ -102,10 +108,11 @@ function drawClock(){
   $('skip').disabled=f||timer.part>=seq.length-1;
   $('skip').onclick=()=>{timer.elapsed=seq[timer.part].end;timer.since=Date.now();tick();drawClock()}
  }
- drawQuick();paintWarm();tick()
+ drawQuick();paintWarm();tick();saveTimers()
 }
 function syncMap(part){
  if(current().type!=='emom'||isWarm)return;
+ showPart(part%2);
  if(part%2===0)paint(current().p,current().s);
  else paint('forearm traps','abs obliques glutes');
  if($('modal').open&&modalAction==='map')updateZoom()
@@ -139,6 +146,9 @@ function tick(){
  }
  $('bar').style.width=Number.isFinite(total)?(Math.min(1,t/total)*100)+'%':'0%';
 }
+if(!restoreTimers())goToday(true);
+seenDay=isoDate(today());
 soundIcon();render();
+if(timer.active||session.active){awake();document.addEventListener('pointerdown',initSound,{once:true})}
 setInterval(()=>{if(timer.active||session.active)tick()},125);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();awake()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();awake();goToday()}});

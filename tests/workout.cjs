@@ -16,6 +16,11 @@ async function verify(browser) {
   await context.route('**/*', route => route.request().url()===url
     ? route.fulfill({ contentType: 'text/html', body: pageHtml })
     : route.abort());
+  // A fixed Monday, so the start date and today's session do not depend on when the test runs.
+  await context.addInitScript(() => {
+    const monday = new Date(2026,11,28,10).getTime(), stored = () => { try { return Number(localStorage.getItem('testNow')); } catch { return 0; } };
+    Date.now = () => (stored() || monday) + performance.now();
+  });
   const p = await context.newPage();
   p.setDefaultTimeout(4500);
   await p.goto(url);
@@ -138,6 +143,222 @@ async function verify(browser) {
   const csv = fs.readFileSync(await (await pending).path(),'utf8');
   assert(csv.includes('"1, 3","Done","Done","45 kg × 2"'));
   await tap('#close');
+
+  // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
+  const drawings = await p.evaluate(() => {
+    const issues = [];
+    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),...Object.values(swapsFor).flat()])) {
+      if (!moves[name]) { issues.push(name+': no movement'); continue; }
+      for (const m of moves[name].parts || [moves[name]]) {
+        if (m.tips.length!==3 || m.tips.some(t => !t)) issues.push(name+': tips');
+        if (m.at.length!==(m.show||m.p).length) issues.push(name+': labels');
+        const [x,y,wide,high] = m.box || [0,0,200,200];
+        m.p.forEach((pose,k) => {
+          const next = m.p[(k+1)%m.p.length];
+          for (const t of m.cycle||k<m.p.length-1 ? [0,.25,.5,.75,1] : [0]) {
+            const J = poseAt(m,pose,next,t), span = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+            for (const part of ['head','w','w2','e','e2','k','k2','f','f2']) {
+              const q = J[part];
+              if (q && !(q[0]>=x && q[0]<=x+wide && q[1]>=y && q[1]<=y+high)) issues.push([name,part,'out of frame',t,q].join(' '));
+            }
+            for (const [a,b,max] of [['sh','e',33],['e','w',33],['hip','k',46],['k','f',46]])
+              if (J[a] && J[b] && span(J[a],J[b])>max) issues.push([name,a,b,'stretched',t,span(J[a],J[b])].join(' '));
+          }
+        });
+        if (/NaN|undefined/.test(m.at.map((_,k) => drawMove(m,k)).join('')+frameAt(m,.3))) issues.push(name+': bad path');
+      }
+    }
+    return issues;
+  });
+  assert.deepEqual(drawings,[]);
+  await tap('.item[data-ex="1"]');
+  assert.equal(await p.locator('#stills figure').count(),2);
+  assert.equal(await p.locator('#form dd').count(),3);
+  assert.equal(await p.locator('#stills path.mv-near').first().evaluate(el => getComputedStyle(el).strokeWidth),'9px');
+  await tap('#playMove');
+  assert.equal(await p.locator('#reel').isVisible(),true);
+  const still = await p.locator('#reel svg').innerHTML();
+  await p.waitForFunction(old => document.querySelector('#reel svg').innerHTML!==old,still);
+  await tap('#playMove');
+  assert.equal(await p.locator('#stills').isVisible(),true);
+  await tap('#playMove');
+  await tap('#thumb [data-ex="2"]');
+  assert.equal(await p.evaluate(() => moveFrame),0);
+
+  // Editing a running rest and cancelling must not pause it.
+  await tap('#quick');
+  await tap('#clock');
+  await tap('#close');
+  assert.equal(await p.evaluate(() => timer.active),true);
+  await tap('#reset');
+  // Pausing releases the only screen lock, even when requests overlap.
+  await p.evaluate(() => {
+    window.held = 0; wake = null;
+    Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request: async () => {
+      await new Promise(done => setTimeout(done,15));
+      held++; const heard = [];
+      return { addEventListener: (_,f) => heard.push(f), release: async () => { held--; heard.forEach(f => f()); } };
+    }}});
+  });
+  await tap('#trigger');
+  await p.waitForFunction(() => held===1);
+  await p.waitForTimeout(40);
+  assert.equal(await p.evaluate(() => held),1);
+  await tap('#trigger');
+  await p.waitForFunction(() => held===0);
+  // A fast start and pause must not strand a lock either.
+  await p.evaluate(() => { $('trigger').click(); $('trigger').click(); });
+  await p.waitForTimeout(60);
+  assert.equal(await p.evaluate(() => held),0);
+  // Restarting while the old lock is being released must take a new one.
+  await p.evaluate(() => $('trigger').click());
+  await p.waitForFunction(() => held===1);
+  await p.evaluate(() => { $('trigger').click(); $('trigger').click(); });
+  await p.waitForTimeout(80);
+  assert.equal(await p.evaluate(() => held),1);
+  await tap('#reset');
+  await p.waitForFunction(() => held===0);
+  // Audio resumes after iOS interrupts it.
+  assert.equal(await p.evaluate(() => {
+    let resumed = false; const before = ctx;
+    ctx = { state:'interrupted', resume() { resumed = true; return Promise.resolve(); } };
+    initSound(); ctx = before; return resumed;
+  }),true);
+  // Keyboard focus survives a redraw.
+  await p.focus('[data-set="0"]');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.activeElement.dataset.set==='0');
+  // The circuit drawing follows the timer.
+  await tap('.thumb-plan');
+  await tap('[data-day="2"]');
+  if (await p.locator('#confirm').isVisible()) await tap('#confirm');
+  await tap('.item[data-ex="4"]');
+  await tap('#skip');
+  assert.equal(await p.getAttribute('[data-part="1"]','aria-pressed'),'true');
+  await tap('#reset');
+  assert.equal(await p.getAttribute('[data-part="0"]','aria-pressed'),'true');
+  // An unreadable log is kept aside and saving still works.
+  await p.evaluate(() => localStorage.setItem(storeKey,'{damaged'));
+  await p.reload();
+  await tap('[data-set="0"]');
+  assert.equal(await read('#save'),'Saved in this browser');
+  assert.equal(await p.evaluate(() => localStorage.getItem(storeKey+'-damaged')),'{damaged');
+  await p.reload();
+  assert.equal(await p.locator('.set.checked').count(),1);
+
+  // Weight, reps, last results and suggestions.
+  await p.evaluate(() => { localStorage.clear(); });
+  await p.reload();
+  await tap('.item[data-ex="3"]');
+  await p.fill('[data-load="0"][data-part-of="kg"]','22,5');
+  await p.fill('[data-load="0"][data-part-of="reps"]','10');
+  await tap('[data-set="0"]');
+  assert.match(await read('#toast'),/Week 1 set to Mon 28 Dec/);
+  await tap('[data-set="1"]');
+  assert.equal(await p.inputValue('[data-load="1"][data-part-of="kg"]'),'22.5');
+  assert.equal(await p.inputValue('[data-load="1"][data-part-of="reps"]'),'');
+  await p.fill('[data-load="1"][data-part-of="reps"]','10');
+  await p.fill('[data-load="1"][data-part-of="reps"]','abc');
+  await p.locator('[data-load="1"][data-part-of="reps"]').blur();
+  assert.equal(await p.inputValue('[data-load="1"][data-part-of="reps"]'),'10');
+  await p.reload();
+  assert.equal(await p.inputValue('[data-load="0"][data-part-of="kg"]'),'22.5');
+  await choose(1);
+  await tap('.item[data-ex="3"]');
+  assert.match(await read('.past'),/Last week 22.5 kg × 10 · 22.5 kg × 10/);
+  assert.match(await read('.past'),/Try 24.5 kg each/);
+  assert.equal(await p.getAttribute('[data-load="0"][data-part-of="reps"]','placeholder'),'10');
+  await tap('#useLoad');
+  assert.equal(await p.inputValue('[data-load="2"][data-part-of="kg"]'),'24.5');
+  assert.equal(await p.locator('.set.checked').count(),0);
+  assert.deepEqual(await p.evaluate(() => {
+    const e = exAt(1,0,3), a = (kg,reps,need=2) => advice(e,{sets:reps.map((r,z) => ({z,kg,reps:r})),need}), pull = exAt(1,0,2);
+    return [a(20,[10]).kg,a(20,[10,9]).kg,a(20,[10,7]).text.includes('First reach 8'),a(null,[10,10]).kg,
+      advice(pull,{sets:[{z:0,kg:-10,reps:8},{z:1,kg:-10,reps:8}],need:2}).kg,
+      advice(pull,{sets:[{z:0,kg:null,reps:8},{z:1,kg:null,reps:9}],need:2}).kg,
+      advice(exAt(1,0,0),{sets:[1,2,3,4].map(z => ({z,kg:60,reps:2})),need:4}).kg];
+  }),[20,20,true,null,-7.5,2.5,60]);
+
+  // A swap keeps separate results and applies to one session.
+  await tap('#swap');
+  assert.equal(await p.locator('[data-swap]').count(),3);
+  await tap('[data-swap="Push-up"]');
+  assert.equal(await read('#exercise h2'),'Push-up');
+  assert.match(await read('.item[data-ex="3"]'),/Push-up/);
+  assert.equal(await p.locator('[data-part-of="kg"]').count(),0);
+  await p.fill('[data-load="0"][data-part-of="reps"]','15');
+  await p.reload();
+  await choose(1);
+  await tap('.item[data-ex="3"]');
+  assert.equal(await read('#exercise h2'),'Push-up');
+  await tap('#swap');
+  await tap('[data-swap="Incline dumbbell press"]');
+  assert.equal(await p.inputValue('[data-load="2"][data-part-of="kg"]'),'24.5');
+  await choose(2);
+  await tap('.item[data-ex="3"]');
+  assert.equal(await read('#exercise h2'),'Incline dumbbell press');
+  await tap('#logbook');
+  const swapped = p.waitForEvent('download');
+  await tap('#export');
+  const sheet2 = fs.readFileSync(await (await swapped).path(),'utf8');
+  assert(sheet2.includes('"Set 1: 22.5 kg × 10; Set 2: 22.5 kg × 10"'));
+  assert(sheet2.includes('"Push-up"') && sheet2.includes('"Set 1: 15 reps"'));
+  assert.equal((sheet2.match(/"Machine chest press"/g)||[]).length,3);
+
+  // Progress charts.
+  await p.evaluate(() => [[0,'0|6'],[1,'0|8'],[2,'2.5|7']].forEach(([wk,v]) => mem.sets[wk+'-0-2-0']=v));
+  await tap('[data-log-tab="progress"]');
+  assert.match(await read('#progress'),/Up 2.5 kg since week 1, with 1 rep more/);
+  assert.equal(await p.locator('#progress .mini-chart').count(),2);
+  await tap('#close');
+
+  // Timers survive a reload and count the time away. Old ones are dropped.
+  const later = ms => p.evaluate(n => localStorage.setItem('testNow',Date.now()+n),ms);
+  await choose(0);
+  await tap('.item[data-ex="1"]');
+  await tap('#sessionGo');
+  await tap('#trigger');
+  await later(30000);
+  await p.reload();
+  assert.equal(await read('#exercise h2'),'Front squat');
+  assert.match(await clock(),/^01:(29|30|2\d)$/);
+  assert.match(await read('#sessionTime'),/^00:3\d$/);
+  await tap('#trigger');
+  const paused = await clock();
+  await later(60000);
+  await p.reload();
+  assert.equal(await clock(),paused);
+  await tap('#trigger');
+  await later(13*36e5);
+  await p.reload();
+  assert.equal(await p.evaluate(() => timer.active||session.active),false);
+
+  // The app opens on today's session, skips finished exercises and stays put outside the programme.
+  const openOn = async (days,pos=[0,0,0]) => {
+    await p.evaluate(([n,at]) => { mem.pos=at; localStorage.setItem(storeKey,JSON.stringify(mem)); localStorage.setItem('testNow',new Date(2026,11,28+n,9).getTime()); },[days,pos]);
+    await p.reload();
+    return p.evaluate(() => [w,d,i]);
+  };
+  assert.deepEqual(await openOn(9),[1,2,0]);
+  assert.equal(await p.locator('#days .today').innerText(),'Wed');
+  assert.deepEqual(await openOn(13),[1,6,0]);
+  assert.deepEqual(await openOn(9,[1,2,3]),[1,2,3]);
+  assert.deepEqual(await openOn(30,[2,5,1]),[2,5,1]);
+  assert.deepEqual(await openOn(-3,[0,1,1]),[0,1,1]);
+  await tap('#guide');
+  await p.fill('#startDate','2027-01-06');
+  assert.equal(await p.inputValue('#startDate'),'2027-01-04');
+  await tap('#close');
+  // A log from before this version still loads.
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem(storeKey,JSON.stringify({marks:{'0-0-0':[true]},notes:{'0-0-0':'60 kg'},prefs:{},pos:[0,0,0],sound:true})); });
+  await p.reload();
+  assert.equal(await p.locator('.set.checked').count(),1);
+  await p.fill('[data-load="0"][data-part-of="kg"]','60');
+  await p.reload();
+  assert.equal(await p.inputValue('[data-load="0"][data-part-of="kg"]'),'60');
+  await p.evaluate(() => { mem.prefs.start=''; for (let k=0;k<4;k++) mem.sets['0-0-0-'+k]='102.5|2'; persist(); });
+  console.log('Passed set results, suggestions, swaps, charts, saved timers and today.');
+  console.log('Passed movement drawings, tips, screen lock, sound recovery, focus and damaged storage.');
   console.log('Passed timers, system appearance, warm-ups, navigation, muscle maps, multi-tab storage and CSV.');
 
   for (const [width,height,bottom,top] of [
@@ -150,8 +371,10 @@ async function verify(browser) {
       document.documentElement.style.setProperty('--pad-bottom',bottom+'px');
       document.documentElement.style.setProperty('--pad-top',top+'px');
       for (let wk=0;wk<3;wk++) for (let day=0;day<6;day++) {
-        days[day].ex.forEach((ex,k) => {
-          navigate(wk,day,k);
+        days[day].ex.forEach((_,k) => options(day,k).forEach((name,choice) => {
+          mem.prefs['swap-'+slot(wk,day,k)] = choice ? name : '';
+          const ex = exAt(wk,day,k);
+          if(wk===w && day===d && k===i) render(); else navigate(wk,day,k);
           const area = el => el.getBoundingClientRect();
           const problem = text => issues.push([wk,day,ex.name,text]);
           if(config().at(-1).end!==1800 && ex.type==='swim') problem('swim duration');
@@ -160,13 +383,14 @@ async function verify(browser) {
           if(document.querySelectorAll('.item').length!==days[day].ex.length) problem('missing rows');
           if(area(document.querySelector(".timerbtns")).right>area($("dock")).right) problem("timer buttons clipped");
           if(!k && area($('plan')).bottom>area($('dock')).top) problem('plan covered');
-          for(const el of [document.documentElement,...document.querySelectorAll('.timerbtns,#work,.metric,.item,#session')]){
+          for(const el of [document.documentElement,...document.querySelectorAll('.timerbtns,#work,.metric,.item,#session,.setline,.titlebar,.past')]){
             if(el.scrollWidth>el.clientWidth+2) problem((el.className||el.id||'page')+' overflow');
           }
-          for(const el of document.querySelectorAll('#days button,.item,#warm,#thumb button,.timerbtns button,#prepSet')){
+          for(const el of document.querySelectorAll('#days button,.item,#warm,#thumb button,.timerbtns button,#prepSet,#swap,#useLoad,.setline button,.setline input')){
             if(area(el).width && (area(el).width<44 || area(el).height<44)) problem('small target '+el.outerHTML.slice(0,60));
           }
-        });
+          mem.prefs['swap-'+slot(wk,day,k)] = '';
+        }));
       }
       return issues;
     },[bottom,top]);

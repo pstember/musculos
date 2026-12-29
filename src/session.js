@@ -17,11 +17,11 @@ const phone=matchMedia('(max-width: 960px)');
 function prepLabel(e){
  if(e.type==='swim')return '5 min warm-up';
  if(e.name==='Long run')return '5–10 min warm-up';
- if(practice[e.name])return 'Warm-up set';
+ if(practice[e.name]||practice[e.planned])return 'Warm-up set';
  return '';
 }
 function prepText(e){
- return practice[e.name] || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
+ return practice[e.name] || (e.planned&&'Start with a light set to rehearse the movement.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
 }
 function targetLine(e){
  if(e.type==='lift')return dose(e)+' · '+e.sec+'s rest';
@@ -31,7 +31,7 @@ function targetLine(e){
 }
 function finishedPrep(k=i){return mem.prefs['warm-'+key(k)]===true}
 function list(){
- const es=days[d].ex, n=es.filter((_,k)=>done(k)).length;
+ const es=exercises(), n=es.filter((_,k)=>done(k)).length;
  const warm=days[d].warm;
  const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/es.length}%"></span></div><span class="counter">${n} / ${es.length} done</span></div>`;
  const intro=warm?`<button class="warmband" id="warm" aria-label="Start ${warm}-minute warm-up">${ic('bolt')}<b>Warm-up</b><span>${warm} min</span><span class="warmstart">${ic('play')} Start</span></button>`:'';
@@ -74,6 +74,7 @@ function checkPrep(){
 function markSet(n){
  const a=mem.marks[key()]||[];
  a[n]=!a[n];mem.marks[key()]=a;
+ if(a[n]){carryLoad(n);learnStart()}
  persist();renderSets();plan();drawQuick();
  if(done(i))notify(current().name+' complete');
 }
@@ -123,6 +124,15 @@ document.addEventListener('click',ev=>{
  if(b.dataset.set!=null)markSet(Number(b.dataset.set));
  if(b.id==='prepSet')checkPrep();
 });
+// Redrawing a control removes the focused button. Put keyboard focus back on its replacement.
+let refocus;
+document.addEventListener('click',ev=>{
+ clearTimeout(refocus);
+ const b=ev.target.closest('button');if(!b)return;
+ const attr=['data-set','data-part','data-day'].find(a=>b.hasAttribute(a));
+ const same=attr?`[${attr}="${b.getAttribute(attr)}"]`:b.id?'#'+b.id:b.closest('#plan')&&b.dataset.ex?`#plan [data-ex="${b.dataset.ex}"]`:'';
+ if(same)refocus=setTimeout(()=>{if(document.activeElement===document.body&&!$('modal').open)document.querySelector(same)?.focus({preventScroll:true})})
+},true);
 $('week').onchange=e=>navigate(+e.target.value,d,0);
 function drawQuick(){
  if(d===6)return;
@@ -132,9 +142,9 @@ function drawQuick(){
  const lift=e.type==='lift'&&!isWarm;
  const last=next!==undefined&&a.filter(Boolean).length+1===count(e);
  const waiting=timer.active||(timer.elapsed>0&&!timer.finished);
- const step=next===undefined?'Completed':e.type==='lift'||e.type==='hold'?'Set '+(next+1)+' of '+count(e)+' · '+e.reps+(e.side?' each side':'') :dose(e);
+ const step=next===undefined?'Completed':e.type==='lift'||e.type==='hold'?'Set '+(next+1)+' of '+count(e)+' · '+(/^[\d–]+$/.test(e.reps)?e.reps+' reps':e.reps)+(e.side?' each side':'') :dose(e);
  $('thumb').innerHTML=`<button class="thumb-plan" aria-label="Return to full session plan">${ic('list')}<span>Plan</span></button>
- <button class="thumb-focus" aria-label="View technique and muscles for ${e.name}"><strong>${e.name}</strong><span>${step}</span></button>
+ <button class="thumb-focus" aria-label="View movement and tips for ${e.name}"><strong>${e.name}</strong><span>${step}</span></button>
  <button class="thumb-move" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button>
  <button class="thumb-move" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button>`;
  $('thumb').querySelector('.thumb-plan').onclick=goTop;

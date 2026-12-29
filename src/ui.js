@@ -19,19 +19,26 @@ const icons={
  pen:'<path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/>',
  moon:'<path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10z"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
+ pin:'<path d="M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2"/>',
+ swap:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
  bolt:'<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>'
 };
 function ic(n){return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n]}</svg>`}
 document.querySelectorAll('[data-icon]').forEach(i=>i.outerHTML=ic(i.dataset.icon));
 function esc(t){return (''+t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
-const storeKey='vtaper-3w-log-v2';let mem={marks:{},notes:{},prefs:{},pos:[0,0,0],sound:true},canSave=true;
+const storeKey='vtaper-3w-log-v2';let mem={marks:{},notes:{},prefs:{},sets:{},pos:[0,0,0],sound:true},canSave=true;
 const validLog=v=>v?.marks&&v.notes&&v.prefs&&Array.isArray(v.pos);
 let saved='';
 try{
  saved=localStorage.getItem(storeKey);
- const v=JSON.parse(saved);
+ let v=null;
+ try{v=JSON.parse(saved)}catch{
+  // Keep a copy of an unreadable log, then carry on saving to a fresh one.
+  localStorage.setItem(storeKey+'-damaged',saved);localStorage.removeItem(storeKey);saved=null
+ }
  if(validLog(v)){
   mem=v;
+  if(!mem.sets||typeof mem.sets!=='object')mem.sets={};
   let [wk,dy,ex]=v.pos;
   if(!Number.isInteger(wk)||!weeks[wk]||!Number.isInteger(dy)||!days[dy]||!Number.isInteger(ex)||!(days[dy].ex[ex]||dy===6&&ex===0))mem.pos=[0,0,0]
  }
@@ -44,8 +51,8 @@ function syncLog(){
   if(!raw||raw===saved)return false;
   const incoming=JSON.parse(raw),base=JSON.parse(saved)||{};
   if(!validLog(incoming))return false;
-  for(const group of ['marks','notes','prefs']){
-   for(const [k,val] of Object.entries(incoming[group])){
+  for(const group of ['marks','notes','prefs','sets']){
+   for(const [k,val] of Object.entries(incoming[group]||{})){
     if(group==='marks'){
      const a=mem.marks[k]||[];
      val.forEach((value,n)=>{if(a[n]===base.marks?.[k]?.[n])a[n]=value});
@@ -64,19 +71,23 @@ function persist(){
  $('save').textContent=canSave?'Saved in this browser':'Session only • export your log to keep it';
 }
 function refreshLog(){
+ const before=d<6&&current().name;
  if(!syncLog())return;
  soundIcon();renderNav();
  if(d===6)return;
- plan();renderSets();drawQuick();
+ plan();
+ if(current().name!==before){renderExercise();drawClock();return}
+ if(!$('sets').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')renderSets();
+ drawQuick();
  if($('prepSet'))$('prepSet').outerHTML=prepControl(current());
 }
 window.addEventListener('storage',ev=>{if(ev.key===storeKey)refreshLog()});
 window.addEventListener('pageshow',refreshLog);
 let [w,d,i]=mem.pos,toastid;
-const current=()=>days[d].ex[i],key=(idx=i,day=d,week=w)=>[week,day,idx].join('-');
+const current=()=>exAt(w,d,i),key=(idx=i,day=d,week=w)=>logKey(week,day,idx,chosen(week,day,idx));
 function count(e,week=w){return week===0&&!e.fixed?Math.min(2,e.sets):e.sets}
 function done(idx,day=d,week=w){
- const n=count(days[day].ex[idx],week);
+ const n=count(exAt(week,day,idx),week);
  return Array.from({length:n},(_,z)=>mem.marks[key(idx,day,week)]?.[z]).every(Boolean)
 }
 function dose(e,week=w){return e.type==='emom'?(week===0?'6 min':'8 min'):['lift','hold'].includes(e.type)?count(e,week)+' × '+e.reps+(e.side?' / side':''):e.reps}
@@ -95,7 +106,8 @@ function confirmAction(message,act,button='Continue'){
 }
 function renderNav(){
  $('week').value=w;
- $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${days[j].title}" aria-current="${d===j}" class="${j<6&&days[j].ex.every((_,k)=>done(k,j))?'done':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
+ const now=todaySlot(),isToday=j=>now&&now.w===w&&now.d===j;
+ $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${days[j].title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${j<6&&days[j].ex.every((_,k)=>done(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
 }
 function paint(p,s){
  const pri=p.split(' '),sec=s.split(' ');
@@ -109,7 +121,10 @@ function paint(p,s){
 }
 function renderSets(){
  let e=current(),n=count(e),a=mem.marks[key()]||[],isLift=['hold','lift'].includes(e.type);
- $('sets').innerHTML=`<div class="setinfo row"><span class="small">${isLift?'Sets completed':'Activity'}${isLift?' · '+a.filter(Boolean).length+'/'+n:''}</span><button class="link" id="add">${ic('pen')}${mem.notes[key()]?'Edit log':'Log result'}</button></div><div class="setrow">${Array.from({length:n},(_,z)=>`<button data-set="${z}" class="set ${a[z]?'checked':''}" aria-pressed="${!!a[z]}" aria-label="${isLift?'Set '+(z+1):'Activity'} completed">${a[z]?ic('check'):''}${isLift?z+1:a[z]?'Completed':'Mark complete'}</button>`).join('')}</div>`;
+ const mine=gauge[e.name],plain=()=>`<div class="setrow">${Array.from({length:n},(_,z)=>`<button data-set="${z}" class="set ${a[z]?'checked':''}" aria-pressed="${!!a[z]}" aria-label="${isLift?'Set '+(z+1):'Activity'} completed">${a[z]?ic('check'):''}${isLift?z+1:a[z]?'Completed':'Mark complete'}</button>`).join('')}</div>`;
+ const noun=mine?'note':isLift?'note':'result';
+ $('sets').innerHTML=`<div class="setinfo row"><span class="small">${isLift?'Sets completed':'Activity'}${isLift?' · '+a.filter(Boolean).length+'/'+n:''}</span><button class="link" id="add">${ic('pen')}${mem.notes[key()]?'Edit '+noun:(noun==='note'?'Add ':'Log ')+noun}</button></div>${mine?setRows(e):plain()}`;
+ if(mine)bindSets(e);
  $('add').onclick=()=>openLog(true);
 }
 function metric(label,v){return `<div class="metric"><span class="small">${label}</span><strong>${v}</strong></div>`}
@@ -120,16 +135,17 @@ function renderExercise(){
  e.type==='swim'?metric('Duration','30 min')+metric('Rounds',e.work===3?5:4):
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
- <h2 aria-live="polite">${e.name}</h2><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}</p><div id="sets" class="sets"></div>`;
- paint(e.p,e.s);renderSets();
+ <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}</p><div id="sets" class="sets"></div>`;
+ if($('swap'))$('swap').onclick=openSwap;
+ movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
 function render(){
  const x=days[d],off=d===6;
- renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;
+ renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;if(off){stopMove();saveTimers()}
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
- if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Back to Monday')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
+ if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
  $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
- plan();renderExercise();drawClock();drawSession()
+ plan();renderExercise();drawSession();drawClock()
 }
 const mapinfo='The colours illustrate typical muscle involvement for this movement. Your technique and load can change which muscles work hardest. The shoulder regions are approximate. For mobility exercises, the map indicates the general area being moved or stretched.';
 function zoomMap(zone){
@@ -152,34 +168,51 @@ $('expand').onclick=()=>{
  updateZoom();
  document.querySelectorAll('[data-zoom]').forEach(el=>el.onclick=()=>zoomMap(el.dataset.zoom));
 };
-$('about').onclick=()=>showDialog('About the muscle maps','<p>'+mapinfo+'</p><p>Illustrations adapted from react-native-body-highlighter, © 2022 ELABBASSI Hicham, under the MIT licence. Fonts are Inter and Barlow Condensed, used under the SIL Open Font License.</p>');
+$('about').onclick=()=>showDialog('About the illustrations','<h3>Movements</h3><p>The figures show the main positions. The dashed arrow shows the path between them. Adjust the range to what feels comfortable for you. Stop if a movement hurts.</p><h3>Muscle maps</h3><p>'+mapinfo+'</p><p>Muscle maps adapted from react-native-body-highlighter, © 2022 ELABBASSI Hicham, under the MIT licence. Fonts are Inter and Barlow Condensed, used under the SIL Open Font License.</p>');
 function openLog(single){
- const list=single?[current()]:days[d].ex;
+ const list=single?[current()]:exercises();
  const rows=list.map((e,j)=>{
-  let k=key(single?i:j),hint=e.type==='run'?'Distance, time, effort':e.type==='swim'?'Metres, time':e.type==='emom'?'Bells, rounds, effort':'kg × reps, or notes';
-  return `<label>${e.name} <span class="counter"> · ${dose(e)}</span><input data-log="${k}" placeholder="${hint}" maxlength="180" value="${esc(mem.notes[k]||'')}"></label>`
+  let k=key(single?i:j),hint=e.type==='run'?'Distance, time, effort':e.type==='swim'?'Metres, time':e.type==='emom'?'Bells, rounds, effort':gauge[e.name]?'How it felt, seat height, grip':'Notes';
+  return `<label>${e.name} <span class="counter"> · ${dose(e)}</span><input data-log="${k}" placeholder="${hint}" maxlength="180" value="${esc(mem.notes[k]||'')}">${setsOf(k).length?`<small class="logged">${setsOf(k).map(x=>setText(x,e)).join(' · ')}</small>`:''}</label>`
  }).join('');
- showDialog('Week '+(w+1)+' · '+names[d],(rows||'<p>Full rest day</p>')+'<p>Save your notes here. Warm-up sets are tracked separately from working sets. Each week has its own log.</p><div class="tools"><button class="solid" id="saveLog">Save log</button><button class="border" id="export">Export all weeks (.csv)</button></div>','log');
+ const tabs=single?'':'<div class="zones"><button data-log-tab="day" aria-pressed="true">This day</button><button data-log-tab="progress" aria-pressed="false">Progress</button></div><div id="progress" hidden></div>';
+ showDialog('Week '+(w+1)+' · '+names[d],tabs+'<div id="daylog">'+(rows||'<p>Full rest day</p>')+'<p>Save your notes here. Warm-up sets are tracked separately from working sets. Each week has its own log.</p><div class="tools"><button class="solid" id="saveLog">Save log</button><button class="border" id="export">Export all weeks (.csv)</button></div></div>','log');
+ document.querySelectorAll('[data-log-tab]').forEach(b=>b.onclick=()=>{
+  const chart=b.dataset.logTab==='progress';
+  if(chart)$('progress').innerHTML=progressView();
+  $('progress').hidden=!chart;$('daylog').hidden=chart;$('modaltitle').textContent=chart?'Your progress':'Week '+(w+1)+' · '+names[d];
+  document.querySelectorAll('[data-log-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b))
+ });
  function commit(){
   document.querySelectorAll('[data-log]').forEach(el=>mem.notes[el.dataset.log]=el.value.trim());persist();if(d!==6)renderSets()
  }
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
- $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result']];
- for(let a=0;a<3;a++)days.forEach((day,b)=>day.ex.forEach((ex,c)=>{
- const k=key(c,b,a),checked=mem.marks[k]||[];
+ $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results']];
+ for(let a=0;a<3;a++)days.forEach((day,b)=>day.ex.forEach((_,c)=>options(b,c).forEach(name=>{
+ const ex=variant(b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
+ // List a swap only if it is selected or holds results.
+ if(name!==chosen(a,b,c)&&!checked.some(Boolean)&&!results.length&&!mem.notes[k])return;
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||''])
- }));
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; ')])
+ })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 }
 $('logbook').onclick=()=>openLog(false);
-$('guide').onclick=()=>showDialog('Three-week guide','<h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
+$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start||'')+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
  '<h3>Monday’s 55 minutes</h3><p>0–8 warm-up · 8–16 cleans · 16–26 front squats · 26–41 alternate pull-ups and presses · 41–49 Romanian deadlifts · 49–55 lateral raises.</p><p>If Tuesday is a hard run, keep Monday’s squats to two sets and skip deadlifts if needed. Cut a press or squat set if time runs short.</p>'+
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
- '<h3>Track your V-taper</h3><p>Compare strict pull-up reps and lateral raises at the same weight. Check whether the same circuit feels easier. Visible changes often take longer than three weeks.</p>'+
- '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its muscle map and technique. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+
- '<h3>Saving results</h3><p>Results stay in this browser when storage is available. Timers stop on page reload. Export a CSV from Logbook for a separate copy.</p>');
+ '<h3>Machine taken?</h3><p>Tap Swap next to the exercise name. The swap applies to that day only and keeps its own results.</p>'+
+ '<h3>When to add weight</h3><p>From week 2, each exercise shows your last results and a suggestion. Reach the top of the rep range in every set, then add the smallest step. Ignore it if you are tired or your technique slips.</p>'+
+ '<h3>Track your V-taper</h3><p>Open Logbook, then Progress. Compare strict pull-up reps and lateral raises at the same weight. Check whether the same circuit feels easier. Visible changes often take longer than three weeks.</p>'+
+ '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its movement, tips and muscle map. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Type your weight and reps next to each set. Ticking a set repeats the weight of the set before it. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+
+ '<h3>Saving results</h3><p>Results stay in this browser when storage is available. Timers keep counting if the page reloads. Export a CSV from Logbook for a separate copy.</p>');
+ $('startDate').onchange=ev=>{
+  const v=ev.target.value;
+  if(!v){mem.prefs.start='';persist();renderNav();notify('Start date cleared');return}
+  const x=mondayOf(new Date(v+'T12:00:00'));mem.prefs.start=isoDate(x);ev.target.value=mem.prefs.start;persist();renderNav();notify('Week 1 starts '+niceDate(x))
+ }
+};

@@ -1,4 +1,4 @@
-# Agent Operating Manual — [PROJECT_NAME]
+# Agent Operating Manual — Musculos
 
 This is the operating manual for any agent (Claude Code, Codex, or otherwise) working in this repository. `README.md` is the source of truth for what the project *is*; this file is the source of truth for how to *work on it*.
 
@@ -23,12 +23,10 @@ See [`docs/agents/codebase-orientation.md`](docs/agents/codebase-orientation.md)
 
 ## Code quality gates
 
-<!-- TODO: once this project has a language/stack, fill in the actual commands (lint, typecheck, test, build). Until then, keep this section as a placeholder so `docs/agents/pre-push-review.md` has something concrete to point at. -->
-
-- Lint: `<!-- TODO -->`
-- Type check: `<!-- TODO -->`
-- Tests: `<!-- TODO -->`
-- Build: `<!-- TODO -->`
+- Lint: none configured
+- Type check: none (plain JavaScript)
+- Tests: `node tests/workout.cjs` after a build (needs Playwright, see `README.md`)
+- Build: `python3 build.py`, then commit the changes in `public/`
 
 ## Git workflow
 

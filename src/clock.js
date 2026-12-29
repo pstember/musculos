@@ -51,7 +51,7 @@ function drawSession(){
 function config(){
  const e=current(),seq=[];
  const add=(label,dur)=>seq.push({label,dur,end:(seq.at(-1)?.end||0)+dur});
- if(isWarm)add('Warm-up',days[d].warm*60);
+ if(isWarm)add('Warm-up',dayAt(w,d).warm*60);
  else if(e.type==='emom'){
   for(let z=1;z<=(w===0?3:4);z++){add('8 swings · '+z+'/'+(w?4:3),60);add('25 m carry · '+z+'/'+(w?4:3),60)}
  }else if(e.type==='swim'){
@@ -78,7 +78,7 @@ function editTime(){
  $('custom').onsubmit=ev=>{ev.preventDefault();const s=+$('min').value*60+(+$('sec').value);if(s<1){$('sec').value=1;return}closeDialog();setTime(s)};
 }
 function drawClock(){
- if(d===6)return;
+ if(isRest())return;
  const e=current(),a=timer.active,f=timer.finished,seq=config(),adjust=!isWarm&&e.type==='lift',multi=seq.length>1;
  const button=a?'Pause':f?'Restart':timer.elapsed?'Resume':isWarm?'Start':({lift:'Start rest',run:'Start run',emom:'Start EMOM',swim:'Start swim',hold:'Start hold',cool:'Start'})[e.type];
  const tag=adjust?'button':'div';
@@ -118,7 +118,7 @@ function syncMap(part){
  if($('modal').open&&modalAction==='map')updateZoom()
 }
 function tick(){
- if(d===6)return;
+ if(isRest())return;
  if(session.active){
   const elapsed=secs(session);
   if(elapsed>=3300){

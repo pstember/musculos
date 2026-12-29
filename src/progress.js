@@ -48,23 +48,23 @@ const gauge={
 };
 const planned={};
 days.forEach(day=>day.ex.forEach(e=>planned[e.name]??=e));
-const options=(day,idx)=>[days[day].ex[idx].name,...(swapsFor[days[day].ex[idx].name]||[])];
+const options=(week,day,idx)=>{const {name}=dayAt(week,day).ex[idx];return [name,...(swapsFor[name]||[])]};
 const slot=(week,day,idx)=>[week,day,idx].join('-');
 // The exercise in one place of the plan, as planned or as a named swap.
-function variant(day,idx,name){
- const base=days[day].ex[idx];
+function variant(week,day,idx,name){
+ const base=dayAt(week,day).ex[idx];
  if(!name||name===base.name)return base;
  const {cue,p,s,side,reps}=spare[name]||{...planned[name],reps:name==='Strict pull-up'?'5–8':undefined};
  return {...base,name,cue,p,s,side,reps:reps||base.reps,planned:base.name}
 }
 function chosen(week,day,idx){
  const name=mem.prefs['swap-'+slot(week,day,idx)];
- return options(day,idx).includes(name)?name:days[day].ex[idx].name
+ return options(week,day,idx).includes(name)?name:dayAt(week,day).ex[idx].name
 }
-const exAt=(week,day,idx)=>variant(day,idx,chosen(week,day,idx));
-const exercises=(day=d,week=w)=>days[day].ex.map((_,k)=>exAt(week,day,k));
+const exAt=(week,day,idx)=>variant(week,day,idx,chosen(week,day,idx));
+const exercises=(day=d,week=w)=>dayAt(week,day).ex.map((_,k)=>exAt(week,day,k));
 // Swapped exercises keep their own results, so switching back loses nothing.
-const logKey=(week,day,idx,name)=>slot(week,day,idx)+(name===days[day].ex[idx].name?'':'~'+name);
+const logKey=(week,day,idx,name)=>slot(week,day,idx)+(name===dayAt(week,day).ex[idx].name?'':'~'+name);
 
 const amount=t=>{const v=(''+t).trim().replace(',','.').replace(/^[−–]/,'-');return /^[-+]?\d{1,3}(\.\d{1,2})?$/.test(v)?Number(v):null};
 const kilos=(n,e)=>gauge[e.name]?.kind==='bw'?(n?(n>0?'body weight + ':'body weight − ')+Math.abs(n)+' kg':'body weight'):n+' kg'+(gauge[e.name]?.each?' each':'');
@@ -89,10 +89,10 @@ const setText=(x,e)=>{
 function lastTime(name,week=w,day=d){
  for(let n=week*7+day-1;n>=0;n--){
   const wk=Math.floor(n/7),dy=n%7;
-  for(let k=0;k<days[dy].ex.length;k++){
-   if(!options(dy,k).includes(name))continue;
+  for(let k=0;k<dayAt(wk,dy).ex.length;k++){
+   if(!options(wk,dy,k).includes(name))continue;
    const sets=setsOf(logKey(wk,dy,k,name));
-   if(sets.length)return {wk,dy,k,sets,need:count(variant(dy,k,name),wk)}
+   if(sets.length)return {wk,dy,k,sets,need:count(variant(wk,dy,k,name),wk)}
   }
  }
  return null
@@ -162,10 +162,10 @@ function restLine(e){
 }
 // Warm-up steps for the day, below the plan.
 function renderWarmup(){
- const first=d<6&&exAt(w,d,0),steps=warmSteps[d]&&[...warmSteps[d],[first.name,'light sets',prepText(first),first.name]];
+ const own=dayAt(w,d).steps,first=own&&exAt(w,d,0),steps=own&&[...own,[first.name,'light sets',prepText(first),first.name]];
  $('warmup').hidden=!steps;
  if(!steps)return;
- $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${days[d].warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
+ $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${dayAt(w,d).warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
   const m=move&&partOf(move);
   return `<li><figure class="mini">${m?`<svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,m.at.length-1)}</svg>`:ic('run')}</figure><div><b>${name}</b><span class="dose">${amount}</span><p>${how}</p></div></li>`
  }).join('')}</ol><p class="after">Rest 30–60 seconds between light sets. When you reach each later lift, do the warm-up set in its amber box first. Short on time? Skip to the light sets.</p>`
@@ -173,10 +173,10 @@ function renderWarmup(){
 
 // Swap dialog.
 function openSwap(){
- const base=days[d].ex[i],now=current().name;
+ const base=dayAt(w,d).ex[i],now=current().name;
  const card=name=>{const m=partOf(name),last=m.at.length-1;
-  return `<button class="swapcard" data-swap="${name}" aria-pressed="${name===now}"><figure class="mini"><svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,last)}</svg></figure><span><b>${name}</b><small>${dose(variant(d,i,name))}${name===base.name?' · planned':''}</small></span>${name===now?ic('check'):''}</button>`};
- showDialog('Swap exercise','<p>This changes '+names[d]+' in week '+(w+1)+' only. Each exercise keeps its own results.</p><div class="swaps">'+options(d,i).map(card).join('')+'</div>','swap');
+  return `<button class="swapcard" data-swap="${name}" aria-pressed="${name===now}"><figure class="mini"><svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,last)}</svg></figure><span><b>${name}</b><small>${dose(variant(w,d,i,name))}${name===base.name?' · planned':''}</small></span>${name===now?ic('check'):''}</button>`};
+ showDialog('Swap exercise','<p>This changes '+names[d]+' in week '+(w+1)+' only. Each exercise keeps its own results.</p><div class="swaps">'+options(w,d,i).map(card).join('')+'</div>','swap');
  $('modalbody').querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{
   const name=b.dataset.swap;closeDialog();
   if(name===now)return;
@@ -191,7 +191,7 @@ const today=()=>midnight(Date.now());
 const isoDate=x=>x.getFullYear()+'-'+num(x.getMonth()+1)+'-'+num(x.getDate());
 const mondayOf=x=>{const y=midnight(x);y.setDate(y.getDate()-(y.getDay()+6)%7);return y};
 function startDate(){
- const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(mem.prefs.start||'');
+ const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(mem.prefs.start??firstMonday);
  return m?midnight(new Date(+m[1],m[2]-1,+m[3])):null
 }
 function todaySlot(){
@@ -201,14 +201,9 @@ function todaySlot(){
  return n>=0&&n<21?{w:Math.floor(n/7),d:n%7}:null
 }
 const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()];
-// The first set ticked on its own weekday tells us when week 1 began.
-function learnStart(){
- if(mem.prefs.start!==undefined||(today().getDay()+6)%7!==d)return;
- const x=mondayOf(today());x.setDate(x.getDate()-7*w);
- mem.prefs.start=isoDate(x);
- renderNav();notify('Week 1 set to '+niceDate(x)+' · change it in Guide')
-}
-const firstOpen=(week,day)=>Math.max(0,days[day].ex.findIndex((_,k)=>!done(k,day,week)));
+// Optional work never holds a day open.
+const settled=(k,day=d,week=w)=>!!dayAt(week,day).ex[k].optional||done(k,day,week);
+const firstOpen=(week,day)=>Math.max(0,dayAt(week,day).ex.findIndex((_,k)=>!settled(k,day,week)));
 let seenDay='';
 // Open on today, but never move away from a running timer or an open dialog.
 function goToday(first=false){
@@ -217,7 +212,7 @@ function goToday(first=false){
  if(!first&&(timer.active||timer.elapsed||session.active||session.elapsed||$('modal').open))return;
  seenDay=now;
  if(!t||t.w===w&&t.d===d)return;
- w=t.w;d=t.d;i=d===6?0:firstOpen(w,d);
+ w=t.w;d=t.d;i=firstOpen(w,d);
  if(!first){timer=blank();session=blank();isWarm=false;render();goTop()}
 }
 
@@ -236,7 +231,7 @@ function restoreTimers(){
   if(!v)return false;
   const [wk,dy,ex]=v.pos,age=Date.now()-v.at;
   const ok=t=>t&&typeof t.active==='boolean'&&Number.isFinite(t.elapsed)&&Number.isFinite(t.since);
-  if(!(age>=0&&age<keepFor)||!weeks[wk]||dy>5||!days[dy]?.ex[ex]||!ok(v.timer)||!ok(v.session)||v.isWarm&&!days[dy].warm){localStorage.removeItem(timerKey);return false}
+  if(!(age>=0&&age<keepFor)||!weeks[wk]||!days[dy]||!dayAt(wk,dy).ex[ex]||!ok(v.timer)||!ok(v.session)||v.isWarm&&!dayAt(wk,dy).warm){localStorage.removeItem(timerKey);return false}
   [w,d,i]=[wk,dy,ex];timer={...blank(),...v.timer};session={...blank(),...v.session};isWarm=!!v.isWarm;
   return true
  }catch{return false}
@@ -246,8 +241,8 @@ function restoreTimers(){
 const tracked=['Strict pull-up','Dumbbell lateral raise','Cable lateral raise'];
 function bestOf(name,week){
  let best=null;
- for(let dy=0;dy<6;dy++)days[dy].ex.forEach((_,k)=>{
-  if(!options(dy,k).includes(name))return;
+ for(let dy=0;dy<7;dy++)dayAt(week,dy).ex.forEach((_,k)=>{
+  if(!options(week,dy,k).includes(name))return;
   for(const x of setsOf(logKey(week,dy,k,name))){
    if(x.reps===null)continue;
    const y={kg:x.kg??(gauge[name].kind==='bw'?0:null),reps:x.reps};

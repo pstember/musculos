@@ -31,20 +31,20 @@ function targetLine(e){
 }
 function finishedPrep(k=i){return mem.prefs['warm-'+key(k)]===true}
 function list(){
- const es=exercises(), n=es.filter((_,k)=>done(k)).length;
- const warm=days[d].warm;
- const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/es.length}%"></span></div><span class="counter">${n} / ${es.length} done</span></div>`;
+ const es=exercises(), n=es.filter((_,k)=>done(k)).length, due=es.filter((_,k)=>done(k)||!settled(k)).length;
+ const warm=dayAt(w,d).warm;
+ const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/due}%"></span></div><span class="counter">${n} / ${due} done</span></div>`;
  const intro=warm?`<button class="warmband" id="warm" aria-label="Start ${warm}-minute warm-up">${ic('bolt')}<b>Warm-up</b><span>${warm} min</span><span class="warmstart">${ic('play')} Start</span></button>`:'';
  return top+intro+es.map((e,k)=>{
   const label=prepLabel(e),checked=finishedPrep(k),all=done(k);
   const used=(mem.marks[key(k)]||[]).filter(Boolean).length;
   const status=all?`<span class="dot checked">${ic('check')}</span>`:count(e)>1?`<span class="tally">${used}/${count(e)}</span>`:ic('next');
   const lead=e.type==='swim'?ic('water'):e.type==='run'?ic('run'):num(k+1);
-  return `<button class="item" data-ex="${k}" aria-current="${i===k}" aria-controls="work"><span class="idx">${lead}</span><span class="txt">${e.name}<small>${targetLine(e)}${label?`<span class="prep-tag ${checked?'verified':''}">${checked?ic('check'):''}${label}</span>`:''}</small></span>${status}</button>`
+  return `<button class="item" data-ex="${k}" aria-current="${i===k}" aria-controls="work"><span class="idx">${lead}</span><span class="txt">${e.name}<small>${targetLine(e)}${e.optional&&!all?'<span class="prep-tag">Optional</span>':''}${label&&!e.optional?`<span class="prep-tag ${checked?'verified':''}">${checked?ic('check'):''}${label}</span>`:''}</small></span>${status}</button>`
  }).join('')
 }
 function plan(){
- if(d<6){
+ if(!isRest()){
   $('plan').innerHTML=list();
   if($('warm'))$('warm').onclick=warmup;
   paintWarm();
@@ -57,7 +57,7 @@ function paintWarm(){
  const finished=mem.prefs['intro-'+w+'-'+d];
  b.classList.toggle('warming',isWarm);
  b.querySelector('.warmstart').innerHTML=isWarm?(timer.active?ic('pause')+' Pause':ic('play')+' Resume'):finished?ic('check')+' Done':ic('play')+' Start';
- b.setAttribute('aria-label',(isWarm?(timer.active?'Pause':'Resume'):finished?'Restart':'Start')+' '+days[d].warm+'-minute warm-up')
+ b.setAttribute('aria-label',(isWarm?(timer.active?'Pause':'Resume'):finished?'Restart':'Start')+' '+dayAt(w,d).warm+'-minute warm-up')
 }
 function prepControl(e){
  const label=prepLabel(e);
@@ -74,7 +74,7 @@ function checkPrep(){
 function markSet(n){
  const a=mem.marks[key()]||[];
  a[n]=!a[n];mem.marks[key()]=a;
- if(a[n]){carryLoad(n);learnStart()}
+ if(a[n])carryLoad(n)
  persist();renderSets();plan();drawQuick();
  if(done(i))notify(current().name+' complete');
 }
@@ -103,7 +103,7 @@ function move(nw,nd,ni,detail=false){
  }
  const shift=nw!==w||nd!==d;
  const timing=(timer.active||timer.elapsed>0)&&!timer.finished;
- const retain=!shift&&timing&&(isWarm||(current().type==='lift'&&days[nd].ex[ni].type==='lift'));
+ const retain=!shift&&timing&&(isWarm||(current().type==='lift'&&dayAt(nw,nd).ex[ni].type==='lift'));
  function go(){
   if(shift)session=blank();
   if(!retain){timer=blank();isWarm=false}
@@ -135,8 +135,8 @@ document.addEventListener('click',ev=>{
 },true);
 $('week').onchange=e=>navigate(+e.target.value,d,0);
 function drawQuick(){
- if(d===6)return;
- const e=current(),n=days[d].ex.length;
+ if(isRest())return;
+ const e=current(),n=dayAt(w,d).ex.length;
  const a=mem.marks[key()]||[];
  const next=Array.from({length:count(e)},(_,z)=>z).find(z=>!a[z]);
  const lift=e.type==='lift'&&!isWarm;

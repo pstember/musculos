@@ -26,11 +26,18 @@ function planImport(text){
  if(!['Week','Day','Exercise','Result'].every(h=>h in col))return null;
  const out={entries:[],skipped:0,start:''};
  for(const row of rows){
-  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
-  const place=get('Position')?get('Position')-1:(days[day]?.ex||[]).findIndex((_,k)=>options(day,k).includes(name));
-  if(!weeks[week]||!days[day]?.ex[place]||!options(day,place).includes(name)){out.skipped++;continue}
+  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,listed=names.indexOf(get('Day')),name=get('Exercise');
+  if(!weeks[week]||listed<0){out.skipped++;continue}
+  const fits=(dy,k)=>!!dayAt(week,dy).ex[k]&&options(week,dy,k).includes(name);
+  // Look on the listed day first, then on other days, in case the week was rearranged after the export.
+  let day=listed,place=get('Position')-1;
+  if(!get('Position')||!fits(day,place)){
+   place=-1;
+   for(const dy of [listed,...names.keys()]){place=dayAt(week,dy).ex.findIndex((_,k)=>fits(dy,k));if(place>=0){day=dy;break}}
+  }
+  if(place<0){out.skipped++;continue}
   if(/^\d{4}-\d\d-\d\d$/.test(from)&&!isNaN(new Date(from+'T12:00:00')))out.start=from;
-  const e=variant(day,place,name),k=logKey(week,day,place,name),marks=[],sets=[];
+  const e=variant(week,day,place,name),k=logKey(week,day,place,name),marks=[],sets=[];
   for(const n of get('Set numbers').split(',').map(Number))if(n>=1&&n<=count(e,week))marks[n-1]=true;
   if(!['lift','hold'].includes(e.type)&&Number(get('Completed sets or activities'))>0)marks[0]=true;
   for(const part of get('Set results').split(';').filter(v=>v.trim())){const x=parseSet(part);if(x)sets.push(x);else out.skipped++}
@@ -38,7 +45,7 @@ function planImport(text){
   const prefs={};
   if(get('Session warm-up')==='Done')prefs['intro-'+week+'-'+day]=true;
   if(get('Exercise warm-up')==='Done')prefs['warm-'+k]=true;
-  if(get('Selected')==='Yes'&&name!==days[day].ex[place].name)prefs['swap-'+slot(week,day,place)]=name;
+  if(get('Selected')==='Yes'&&name!==dayAt(week,day).ex[place].name)prefs['swap-'+slot(week,day,place)]=name;
   if(marks.some(Boolean)||sets.length||note||Object.keys(prefs).length)out.entries.push({k,marks,sets,note,prefs})
  }
  return out

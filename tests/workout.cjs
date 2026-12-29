@@ -4,6 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const pageHtml = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+// Most tests need a normal week 1, so they run without this block's changed days. The end of the run uses the real page.
+const usualHtml = pageHtml.replace('const changes={','const changes={},unusedChanges={');
+assert.notEqual(usualHtml,pageHtml);
 
 async function verify(browser) {
   const context = await browser.newContext({
@@ -11,10 +14,11 @@ async function verify(browser) {
     isMobile: true, hasTouch: true, colorScheme: 'light', reducedMotion: 'reduce'
   });
   const errors = [];
+  let body = usualHtml;
   context.on('page', tab => tab.on('pageerror', error => errors.push(error.message)));
   const url = 'https://workout.test/musculos/';
   await context.route('**/*', route => route.request().url()===url
-    ? route.fulfill({ contentType: 'text/html', body: pageHtml })
+    ? route.fulfill({ contentType: 'text/html', body })
     : route.abort());
   // A fixed Monday, so the start date and today's session do not depend on when the test runs.
   await context.addInitScript(() => {
@@ -44,7 +48,7 @@ async function verify(browser) {
   assert.match(await read('#warmup'),/Hang power clean\s*light sets\s+5 reps with just the bar/);
   assert.match(await read('.cue'),/Rest 90 seconds after each set/);
   assert.deepEqual(await p.evaluate(() => [exAt(0,0,1),exAt(0,1,1),exAt(0,4,0),exAt(0,2,4)].map(restLine)),['Rest 2 minutes after each set.','Rest 45 seconds once both sides are done.','','']);
-  assert.deepEqual(await p.evaluate(() => days.map((day,n) => !!day.warm===!!warmSteps[n])),Array(7).fill(true));
+  assert.deepEqual(await p.evaluate(() => days.map(day => !!day.warm===!!day.steps)),Array(7).fill(true));
   await tap('#warm');
   await jump(10);
   assert.equal(await clock(),'07:50');
@@ -128,7 +132,7 @@ async function verify(browser) {
   await tap('[data-day="6"]');
   await tap('#confirm');
   assert.equal(await p.locator('#dock').isVisible(),false);
-  await tap('#goMon');
+  await tap('#goNext');
   assert.equal(await p.inputValue('#week'),'1');
   await choose(0);
   // Navigation from another tab must preserve the new set and warm-up data.
@@ -258,7 +262,6 @@ async function verify(browser) {
   await p.fill('[data-load="0"][data-part-of="kg"]','22,5');
   await p.fill('[data-load="0"][data-part-of="reps"]','10');
   await tap('[data-set="0"]');
-  assert.match(await read('#toast'),/Week 1 set to Mon 28 Dec/);
   await tap('[data-set="1"]');
   assert.equal(await p.inputValue('[data-load="1"][data-part-of="kg"]'),'22.5');
   assert.equal(await p.inputValue('[data-load="1"][data-part-of="reps"]'),'');
@@ -325,7 +328,7 @@ async function verify(browser) {
     Object.assign(mem.sets,{'0-0-2-0':'-10|8','0-0-2-1':'2.5|6','0-1-1-0':'24|','0-1-2~Side plank-0':''});
     Object.assign(mem.notes,{'0-0-0':'=felt "good"; fast, clean','0-1-2~Side plank':'second slot'});
     Object.assign(mem.marks,{'0-1-2~Side plank':[true,true],'0-0-6':[true]});
-    Object.assign(mem.prefs,{'swap-0-1-2':'Side plank','warm-0-0-0':true,'intro-0-0':true});
+    Object.assign(mem.prefs,{start:'2026-12-28','swap-0-1-2':'Side plank','warm-0-0-0':true,'intro-0-0':true});
     persist(); render();
   });
   const original = await log();
@@ -417,6 +420,39 @@ async function verify(browser) {
   console.log('Passed movement drawings, tips, screen lock, sound recovery, focus and damaged storage.');
   console.log('Passed timers, system appearance, warm-ups, navigation, muscle maps, multi-tab storage and CSV.');
 
+  // The real plan: a changed week 1, then two usual weeks.
+  body = pageHtml;
+  await p.evaluate(() => localStorage.clear());
+  await p.reload();
+  assert.equal((await read('#daytitle')).toLowerCase(),'rest day');
+  assert.equal(await p.locator('#app').isVisible(),false);
+  await tap('#goNext');
+  assert.equal((await read('#daytitle')).toLowerCase(),'full body power');
+  assert.match(await read('#plan .counter'),/0 \/ 6 done/);
+  assert.match(await read('.item[data-ex="6"]'),/Optional/);
+  assert.equal(await p.locator('#warmup li').count(),3);
+  await p.fill('[data-load="0"][data-part-of="kg"]','60');
+  await p.fill('[data-load="0"][data-part-of="reps"]','2');
+  assert.deepEqual(await p.evaluate(() => [0,1,2,3,4,5,6].map(day => dayAt(0,day).ex.map(e => e.name).join(', '))),[
+    '',
+    'Hang power clean, Front squat, Strict pull-up, Incline dumbbell press, Romanian deadlift, Dumbbell lateral raise, Easy swim',
+    'Chest-supported row, Seated dumbbell press, Straight-arm pulldown, Rope face pull, Suitcase carry, Cable Pallof press, Short easy run',
+    'Wall slide, Open book, Ankle rock',
+    'Long run, Cool-down walk, Ankle rock, Hip flexor stretch, Upper-back rotation',
+    'Recovery run, Push-up, Side plank, Dead bug',
+    '']);
+  assert.equal(await p.evaluate(() => [1,2].every(wk => days.every((day,n) => dayAt(wk,n)===day))),true);
+  await choose(1);
+  await p.evaluate(() => navigate(1,0,0));
+  assert.match(await read('.past'),/Tuesday, week 1 60 kg × 2/);
+  // A file saved before week 1 changed still finds its exercise.
+  assert.equal(await p.evaluate(() => planImport('Week,Day,Exercise,Result,Position\n1,Monday,Front squat,x,2').entries[0].k),'0-1-1');
+  assert.deepEqual(await openOn(0),[0,0,0]);
+  assert.deepEqual(await openOn(1),[0,1,0]);
+  assert.deepEqual(await openOn(7),[1,0,0]);
+  assert.deepEqual(await openOn(20),[2,6,0]);
+  console.log('Passed the changed week 1.');
+
   for (const [width,height,bottom,top] of [
     [393,664,0,0],[393,700,0,0],[393,754,0,0],[393,852,34,59],
     [402,874,34,62],[430,932,34,59],[440,956,34,62]
@@ -427,7 +463,7 @@ async function verify(browser) {
       document.documentElement.style.setProperty('--pad-bottom',bottom+'px');
       document.documentElement.style.setProperty('--pad-top',top+'px');
       for (let wk=0;wk<3;wk++) for (let day=0;day<6;day++) {
-        days[day].ex.forEach((_,k) => options(day,k).forEach((name,choice) => {
+        dayAt(wk,day).ex.forEach((_,k) => options(wk,day,k).forEach((name,choice) => {
           mem.prefs['swap-'+slot(wk,day,k)] = choice ? name : '';
           const ex = exAt(wk,day,k);
           if(wk===w && day===d && k===i) render(); else navigate(wk,day,k);
@@ -436,7 +472,7 @@ async function verify(browser) {
           if(config().at(-1).end!==1800 && ex.type==='swim') problem('swim duration');
           if(config().at(-1).end!==(wk?480:360) && ex.type==='emom') problem('circuit duration');
           if(!document.querySelector('#figures .primary')) problem('muscle map');
-          if(document.querySelectorAll('.item').length!==days[day].ex.length) problem('missing rows');
+          if(document.querySelectorAll('.item').length!==dayAt(wk,day).ex.length) problem('missing rows');
           if(area(document.querySelector(".timerbtns")).right>area($("dock")).right) problem("timer buttons clipped");
           if(!k && area($('plan')).bottom>area($('dock')).top) problem('plan covered');
           for(const el of [document.documentElement,...document.querySelectorAll('.timerbtns,#warmup,#warmup li,#work,.metric,.item,#session,.setline,.titlebar,.past')]){

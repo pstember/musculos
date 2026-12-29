@@ -40,7 +40,7 @@ try{
   mem=v;
   if(!mem.sets||typeof mem.sets!=='object')mem.sets={};
   let [wk,dy,ex]=v.pos;
-  if(!Number.isInteger(wk)||!weeks[wk]||!Number.isInteger(dy)||!days[dy]||!Number.isInteger(ex)||!(days[dy].ex[ex]||dy===6&&ex===0))mem.pos=[0,0,0]
+  if(!Number.isInteger(wk)||!weeks[wk]||!Number.isInteger(dy)||!days[dy]||!Number.isInteger(ex)||!(dayAt(wk,dy).ex[ex]||isRest(dy,wk)&&ex===0))mem.pos=[0,0,0]
  }
 }catch{canSave=false}
 // Reconcile work from another tab without changing this tab’s selected exercise or timers.
@@ -71,10 +71,10 @@ function persist(){
  $('save').textContent=canSave?'Saved in this browser':'Session only • export your log to keep it';
 }
 function refreshLog(){
- const before=d<6&&current().name;
+ const before=!isRest()&&current().name;
  if(!syncLog())return;
  soundIcon();renderNav();
- if(d===6)return;
+ if(isRest())return;
  plan();
  if(current().name!==before){renderWarmup();renderExercise();drawClock();return}
  if(!$('sets').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')renderSets();
@@ -107,7 +107,7 @@ function confirmAction(message,act,button='Continue'){
 function renderNav(){
  $('week').value=w;
  const now=todaySlot(),isToday=j=>now&&now.w===w&&now.d===j;
- $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${days[j].title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${j<6&&days[j].ex.every((_,k)=>done(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
+ $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${dayAt(w,j).title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${!isRest(j)&&dayAt(w,j).ex.every((_,k)=>settled(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
 }
 function paint(p,s){
  const pri=p.split(' '),sec=s.split(' ');
@@ -116,7 +116,7 @@ function paint(p,s){
   el.classList.toggle('primary',pri.includes(n));el.classList.toggle('secondary',sec.includes(n))
  });
  const description=arr=>current().name.includes('lateral raise')&&arr.includes('shoulders')?'Side delts':[...new Set(arr.map(n=>labels[n]))].join(', ');
- const mobility=d===3&&i>0||d===4&&i>=2;
+ const mobility=['Wall slide','Open book','Ankle rock','Hip flexor stretch','Upper-back rotation'].includes(current().name);
  $('legend').innerHTML=`<div class="key"><b>${mobility?'Focus':'Primary'}</b><span>${description(pri)}</span></div><div class="key alt"><b>Supporting</b><span>${description(sec)}</span></div>`;
 }
 function renderSets(){
@@ -129,21 +129,21 @@ function renderSets(){
 }
 function metric(label,v){return `<div class="metric"><span class="small">${label}</span><strong>${v}</strong></div>`}
 function renderExercise(){
- const e=current(),n=days[d].ex.length;
+ const e=current(),n=dayAt(w,d).ex.length;
  const metrics=['lift','hold'].includes(e.type)?metric('Sets',count(e))+metric(e.side?'Each side':'Reps',e.reps)+(e.type==='lift'?metric('Rest',e.sec+'s'):''):
  e.type==='emom'?metric('Rounds',w?4:3)+metric('Minutes',w?8:6):
  e.type==='swim'?metric('Duration','30 min')+metric('Rounds',e.work===3?5:4):
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
- <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
+ <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(w,d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
  if($('swap'))$('swap').onclick=openSwap;
  movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
 function render(){
- const x=days[d],off=d===6;
+ const x=dayAt(w,d),off=isRest();
  renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;if(off){stopMove();saveTimers()}
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
- if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
+ if(off){const [nw,nd]=d<6?[w,d+1]:[(w+1)%3,0];$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goNext" class="solid">'+(d<6?'See '+names[nd]:w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goNext').onclick=()=>navigate(nw,nd,0);return}
  $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
  plan();renderWarmup();renderExercise();drawSession();drawClock()
 }
@@ -184,26 +184,27 @@ function openLog(single){
   document.querySelectorAll('[data-log-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b))
  });
  function commit(){
-  document.querySelectorAll('[data-log]').forEach(el=>mem.notes[el.dataset.log]=el.value.trim());persist();if(d!==6)renderSets()
+  document.querySelectorAll('[data-log]').forEach(el=>mem.notes[el.dataset.log]=el.value.trim());persist();if(!isRest())renderSets()
  }
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
  $('import').onclick=()=>{commit();$('importFile').click()};
  $('importFile').onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)readImport(file)};
  $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts']];
- for(let a=0;a<3;a++)days.forEach((day,b)=>day.ex.forEach((_,c)=>options(b,c).forEach(name=>{
- const ex=variant(b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
+ for(let a=0;a<3;a++)names.map((_,b)=>dayAt(a,b)).forEach((day,b)=>day.ex.forEach((_,c)=>options(a,b,c).forEach(name=>{
+ const ex=variant(a,b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
  // List a swap only if it is selected or holds results.
  if(name!==chosen(a,b,c)&&!checked.some(Boolean)&&!results.length&&!mem.notes[k])return;
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start||''])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start??firstMonday])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 }
 $('logbook').onclick=()=>openLog(false);
-$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start||'')+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
+$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start??firstMonday)+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
+ '<h3>This block</h3><p>Week 1 is different. Monday’s session moves to Tuesday, Wednesday mixes upper body and core, and Thursday to Sunday need no gym. Weeks 2 and 3 follow the usual plan and finish on 17 January.</p>'+
  '<h3>Monday’s 55 minutes</h3><p>0–8 warm-up · 8–16 cleans · 16–26 front squats · 26–41 alternate pull-ups and presses · 41–49 Romanian deadlifts · 49–55 lateral raises.</p><p>If Tuesday is a hard run, keep Monday’s squats to two sets and skip deadlifts if needed. Cut a press or squat set if time runs short.</p>'+
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+

@@ -13,8 +13,8 @@ const circuit=[
 ].map(e=>({...e,optional:true}));
 const circuitTip='Only if you feel like it. Do one round, about 8 minutes, moving slowly. Go round again if it feels good. If you run too, do this after the run. Stop if anything hurts.';
 // Weeks 2 and 3: legs twice a week, so a missed Monday costs less. Three reps left keeps Friday's run safe.
-const legsAgain={...days[2],ex:days[2].ex.map(e=>e.name==='Straight-arm pulldown'?{...e,name:'Goblet squat',...spare['Goblet squat'],reps:'8–10',sec:90,left:3}:e),
- tip:'The goblet squats are light on purpose. They keep your legs strong without tiring them before Friday. '+days[2].tip};
+const legsAgain={...days[2],ex:days[2].ex.map(e=>e.name==='Straight-arm pulldown'?{...e,name:'Leg press',...spare['Leg press'],reps:'8–10',sec:90,left:3}:e),
+ tip:'The leg press is light on purpose. It keeps your legs strong without tiring them before Friday. '+days[2].tip};
 // Optional wake-up moves for Thursday.
 const wakeUp=(name,reps,cue,p,s,extra={})=>({name,type:'lift',sets:2,reps,sec:30,cue,p,s,optional:true,...extra});
 const lightDay={...days[3],tip:'Finished early or feeling fresh? Add the three optional moves at the end, about 6 minutes. They should wake you up, not tire you, so skip them if your legs feel heavy. '+days[3].tip,

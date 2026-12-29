@@ -261,10 +261,10 @@ const moves={
 
 Object.assign(moves,{
 'Kettlebell swing':moves['Kettlebell EMOM'].parts[0],
-'Goblet squat':{v:'s',at:['Stand tall','Elbows inside your knees'],track:'hip',
- p:[{h:[98,101],t:1,a:[104,78,118,58],l:[98,184,1]},{h:[74,150],t:18,n:-8,a:[98,130,114,112],l:[98,184,1]}],
- draw:J=>sheet(J,{back:floor(),front:path([at(J.w,3,-9),at(J.w,3,11)],'mv-line',6)+path([at(J.w,-4,-10),at(J.w,10,-10)],'mv-line',8)+path([at(J.w,-4,12),at(J.w,10,12)],'mv-line',8)}),
- tips:['Hold the top end of one dumbbell with both hands, tight to your chest. Feet just wider than your hips.','Sit straight down between your knees. Keep your chest up and the dumbbell close.','Letting the dumbbell drift forward. It pulls your upper back round.']},
+'Split squat':{v:'s',at:['Long stance, stand tall','Back knee near the floor'],track:'hip',
+ p:[{h:[86,107],t:2,a:akimbo(86,107),l:[112,184,1],m:[52,178,1],ga:40},{h:[84,142],t:4,a:akimbo(84,142),l:[112,184,1],m:[52,178,1],ga:55}],
+ draw:J=>sheet(J,{back:floor()}),
+ tips:['Take a long step forward. Stand near a wall if you wobble.','Drop straight down, like a lift. Keep most of your weight on your front foot.','Pushing off your back leg, or your front knee falling inwards.']},
 'Leg press':{v:'s',at:['Legs long, knees soft','Knees to about 90°'],track:'f',
  p:[{h:[62,150],t:-42,a:[38,140,60,158],l:[128,103,1],fa:-52},{h:[62,150],t:-42,a:[38,140,60,158],l:[106,118,1],fa:-52}],
  draw:J=>sheet(J,{back:floor()+pad([48,168],[8,124])+pad([52,170],[80,170])+post([60,176],[60,190])+post([92,150],[176,92]),front:pad(at(J.f,-4,-20),at(J.f,20,13),9)}),

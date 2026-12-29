@@ -3,12 +3,12 @@
 // Alternatives for each exercise that needs equipment. They keep the sets and rest of the planned exercise.
 const swapsFor={
  'Hang power clean':['Kettlebell swing'],
- 'Front squat':['Goblet squat','Leg press'],
+ 'Front squat':['Leg press','Split squat'],
  'Strict pull-up':['Neutral-grip pulldown'],
  'Incline dumbbell press':['Machine chest press','Push-up'],
  'Romanian deadlift':['Dumbbell Romanian deadlift'],
  'Dumbbell lateral raise':['Cable lateral raise'],
- 'Goblet squat':['Leg press'],
+ 'Leg press':['Split squat'],
  'Suitcase carry':['Side plank'],
  'Cable Pallof press':['Side plank'],
  'Chest-supported row':['Seated cable row','One-arm dumbbell row'],
@@ -24,7 +24,7 @@ const swapsFor={
 // Exercises that only appear as a swap.
 const spare={
  'Kettlebell swing':{reps:'8',cue:'Hinge at your hips and snap them forward. Keep every rep fast. Stop the set if you slow down.',p:'glutes hams',s:'lumbar abs forearm'},
- 'Goblet squat':{cue:'Hold one dumbbell against your chest. Sit between your hips and push through your whole foot.',p:'quads glutes',s:'abs adductors upper'},
+ 'Split squat':{side:true,cue:'Hands on your hips, one foot forward. Lower your back knee towards the floor, then push up through your front foot. No weight needed.',p:'quads glutes',s:'adductors hams abs'},
  'Leg press':{cue:'Lower until your knees reach about 90°. Push through your whole foot.',p:'quads glutes',s:'adductors hams'},
  'Push-up':{cue:'Keep a straight line from head to heels. Raise your hands on a bench to make it easier.',p:'chest',s:'triceps shoulders abs'},
  'Dumbbell Romanian deadlift':{cue:'Push your hips back with soft knees. Keep the dumbbells close to your legs and stop before your back rounds.',p:'hams glutes',s:'lumbar forearm adductors'},
@@ -43,7 +43,7 @@ const gauge={
  'Chest-supported row':{step:2,each:true},'Seated dumbbell press':{step:2,each:true},'Straight-arm pulldown':{step:2.5},
  'Rope face pull':{step:2.5},'Neutral-grip pulldown':{step:2.5},'Machine chest press':{step:2.5},'Seated cable row':{step:2.5},
  'Cable lateral raise':{step:1.25},'Reverse pec deck':{step:2.5},
- 'Kettlebell swing':{step:0},'Goblet squat':{step:2},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
+ 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
  'Dumbbell Romanian deadlift':{step:2,each:true},'One-arm dumbbell row':{step:2},'Standing dumbbell press':{step:2,each:true},
  'Dumbbell pullover':{step:2},'Bent-over rear raise':{step:1,each:true}
 };
@@ -109,7 +109,7 @@ function advice(e,last=lastTime(e.name)){
  const [lo,hi=lo]=e.reps.split('–').map(Number);
  if(!reps.length)return kg===null?null:{kg,text:`You used ${kilos(kg,e)}. Log your reps this time to get a suggestion.`};
  const top=reps.length>=last.need&&reps.every(r=>r>=hi);
- if(g.kind==='reps')return {kg:null,text:top?'You reached the top of the range. Lower your hands or slow each rep down.':`Aim for one more rep per set, up to ${hi}.`};
+ if(g.kind==='reps')return {kg:null,text:top?'You reached the top of the range. Take three seconds to lower on each rep.':`Aim for one more rep per set, up to ${hi}.`};
  if(kg===null)return {kg:null,text:'Log the weight this time to get a suggestion.'};
  if(!g.step)return {kg,text:`Stay at ${kilos(kg,e)}. Add a little only if every rep was fast.`};
  if(top){const up=Math.round((kg+g.step)*100)/100;return {kg:up,up:true,text:`Try ${kilos(up,e)}. You did ${hi} or more reps in every set. Stay at ${kilos(kg,e)} if you had fewer than two reps left.`}}

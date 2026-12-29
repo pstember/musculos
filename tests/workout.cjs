@@ -447,7 +447,7 @@ async function verify(browser) {
     'Recovery run, Push-up, Side plank, Dead bug',
     'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book']);
   assert.equal(await p.evaluate(() => [1,2].every(wk => days.every((day,n) => n===2 || n===3 || dayAt(wk,n)===day))),true);
-  assert.deepEqual(await p.evaluate(() => { const e=exAt(1,2,2); return [e.name,dose(e,1),effort(e,1).left,e.sec,exAt(2,2,2).name]; }),['Goblet squat','2 × 8–10',3,90,'Goblet squat']);
+  assert.deepEqual(await p.evaluate(() => { const e=exAt(1,2,2); return [e.name,dose(e,1),effort(e,1).left,e.sec,exAt(2,2,2).name]; }),['Leg press','2 × 8–10',3,90,'Leg press']);
   assert.deepEqual(await p.evaluate(() => dayAt(1,3).ex.filter(e => e.optional).map(e => e.name)),['Glute bridge','Bird dog','Band pull-apart']);
   await p.evaluate(() => navigate(1,3,0));
   assert.match(await read('#plan .counter'),/0 \/ 4 done/);

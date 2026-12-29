@@ -53,3 +53,23 @@ const days=[
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
 const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
+// Warm-up steps by session: name, amount, how, drawing. Times add up to the session's warm-up.
+const easyStart=(minutes,how)=>['Bike, rower or brisk walk',minutes+' min',how,''];
+const upperSteps=[
+ easyStart(2,'Keep it easy. Get your shoulders moving if you can.'),
+ ['Wall slides','8','Slide up only as far as your ribs stay down.','Wall slide'],
+ ['Band pull-aparts','15','Use a light band, or a very light face pull.','Band pull-apart'],
+ ['Push-ups','8','Put your hands on a bench to make them easy.','Push-up']
+];
+const warmSteps={
+ 0:[
+  easyStart(3,'Finish slightly out of breath.'),
+  ['Leg swings','10 / leg','Swing front to back. Let the swing grow slowly.','Leg swing'],
+  ['Bodyweight squats','10','Pause for two seconds at the bottom of the last three.','Bodyweight squat'],
+  ['Ankle rocks','8 / side','Keep your heel down.','Ankle rock'],
+  ['Wall slides','8','Slide up only as far as your ribs stay down.','Wall slide'],
+  ['Empty bar','5 of each','Romanian deadlift, high pull, front squat, then hang power clean. For the high pull, drive with your legs and lift your elbows.','Hang power clean']
+ ],
+ 2:[...upperSteps,['Hip hinges','10','Push your hips back with soft knees. This prepares you for the swings.','Hip hinge']],
+ 5:upperSteps
+};

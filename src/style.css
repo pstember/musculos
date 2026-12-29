@@ -234,6 +234,23 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 .mini-chart circle{fill:var(--mark);stroke:var(--box);stroke-width:2}
 .mini-chart text{fill:var(--muted);font-size:13px;text-anchor:middle}.mini-chart text.val{fill:var(--fg);font-size:16px;font-weight:660}
 
+/* Warm-up steps */
+#app{grid-template-rows:auto 1fr}
+#plan{grid-column:1;grid-row:1}#warmup{grid-column:1;grid-row:2;align-self:start;padding:16px 12px}#work{grid-column:2;grid-row:1/span 2}
+#app:has(#warmup[hidden]) #plan{grid-row:1/span 2}
+#warmup{scroll-margin-top:10px}
+#warmup ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#warmup li{display:flex;gap:12px;align-items:center}
+#warmup li>div{flex:1;min-width:0}
+#warmup li b{font-size:14.5px;font-weight:650;margin-right:8px}
+#warmup .dose{color:var(--prep);font-weight:620;font-size:13.5px;white-space:nowrap}
+#warmup p{font-size:13.5px;line-height:1.45;color:var(--sub);margin-top:2px}
+#warmup .mini{width:62px;height:62px;display:grid;place-items:center}#warmup .mini svg:not(.icon){width:56px;height:56px}
+#warmup .mini .icon{width:26px;height:26px;color:var(--muted)}
+#warmup .mini .icon path,#warmup .mini .icon circle{fill:none;stroke:currentColor;stroke-width:1.85}
+#warmup .after{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
+.cue b{color:var(--fg);font-weight:640}
+
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
  :root{--gutter:14px;--pad-bottom:env(safe-area-inset-bottom,0px);--dock-size:calc(119px + var(--pad-bottom))}

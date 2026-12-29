@@ -7,6 +7,7 @@ Three strength sessions, four runs, two 30-minute swims and a Sunday rest day. T
 ## Using the workout
 
 - In Safari, choose the week and day. Tap an exercise to see how the movement looks, how to do it well, the muscles involved and the set checklist. **Play movement** animates the drawing. Tap **Plan** to jump back to the full session.
+- The warm-up steps sit below the plan on lifting days.
 - Amber labels identify warm-ups. Check them separately. **Set + rest** ticks a working set and starts its rest timer. The play button starts a timer on its own.
 - Start **Session** for an independent gym clock. Pause it before cardio. Keep the page in the foreground for timer sounds. Timers keep counting if the page reloads.
 - Type your weight and reps next to each set. Last time’s results show in grey. From week 2, a suggestion tells you whether to add weight.
@@ -58,7 +59,7 @@ To publish again by hand, open **Actions → Test and publish → Run workflow**
 | Agent-facing how-tos (git workflow, issue triage, orientation) | [`docs/agents/`](docs/agents/) | Agents |
 | Product/feature specs | [`docs/product/specs/`](docs/product/specs/) | Humans + agents |
 | Getting started | [Build and run](#getting-started) | Developers |
-| Workout data and progression | [src/data.js](src/data.js) | Coaches and developers |
+| Workout data, warm-up steps and progression | [src/data.js](src/data.js) | Coaches and developers |
 | Movement drawings and technique tips | [src/moves.js](src/moves.js) | Coaches and developers |
 | Swaps, set results, suggestions and charts | [src/progress.js](src/progress.js) | Coaches and developers |
 | CSV import | [src/transfer.js](src/transfer.js) | Developers |

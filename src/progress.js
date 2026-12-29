@@ -154,6 +154,23 @@ function carryLoad(z){
  if(before!==null)writeSet(k,z,'kg',before)
 }
 
+// Rest as a sentence for the exercise description.
+function restLine(e){
+ if(e.type!=='lift'||!e.sec)return '';
+ const m=e.sec/60,time=Number.isInteger(m)?m+(m===1?' minute':' minutes'):e.sec+' seconds';
+ return `Rest ${time} ${e.side?'once both sides are done':'after each set'}.`
+}
+// Warm-up steps for the day, below the plan.
+function renderWarmup(){
+ const steps=warmSteps[d];
+ $('warmup').hidden=!steps;
+ if(!steps)return;
+ $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${days[d].warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
+  const m=move&&partOf(move);
+  return `<li><figure class="mini">${m?`<svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,m.at.length-1)}</svg>`:ic('run')}</figure><div><b>${name}</b><span class="dose">${amount}</span><p>${how}</p></div></li>`
+ }).join('')}</ol><p class="after">Then do the warm-up sets shown with each lift. Rest 30–60 seconds between them. They should feel easy.</p>`
+}
+
 // Swap dialog.
 function openSwap(){
  const base=days[d].ex[i],now=current().name;

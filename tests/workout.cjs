@@ -40,6 +40,10 @@ async function verify(browser) {
   assert.equal(await clock(),'01:30');
   const background = () => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   const light = await background();
+  assert.equal(await p.locator('#warmup li').count(),6);
+  assert.match(await read('.cue'),/Rest 90 seconds after each set/);
+  assert.deepEqual(await p.evaluate(() => [exAt(0,0,1),exAt(0,1,1),exAt(0,4,0),exAt(0,2,4)].map(restLine)),['Rest 2 minutes after each set.','Rest 45 seconds once both sides are done.','','']);
+  assert.deepEqual(await p.evaluate(() => days.map((day,n) => !!day.warm===!!warmSteps[n])),Array(7).fill(true));
   await tap('#warm');
   await jump(10);
   assert.equal(await clock(),'07:50');
@@ -147,7 +151,7 @@ async function verify(browser) {
   // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
   const drawings = await p.evaluate(() => {
     const issues = [];
-    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),...Object.values(swapsFor).flat()])) {
+    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
       if (!moves[name]) { issues.push(name+': no movement'); continue; }
       for (const m of moves[name].parts || [moves[name]]) {
         if (m.tips.length!==3 || m.tips.some(t => !t)) issues.push(name+': tips');
@@ -434,7 +438,7 @@ async function verify(browser) {
           if(document.querySelectorAll('.item').length!==days[day].ex.length) problem('missing rows');
           if(area(document.querySelector(".timerbtns")).right>area($("dock")).right) problem("timer buttons clipped");
           if(!k && area($('plan')).bottom>area($('dock')).top) problem('plan covered');
-          for(const el of [document.documentElement,...document.querySelectorAll('.timerbtns,#work,.metric,.item,#session,.setline,.titlebar,.past')]){
+          for(const el of [document.documentElement,...document.querySelectorAll('.timerbtns,#warmup,#warmup li,#work,.metric,.item,#session,.setline,.titlebar,.past')]){
             if(el.scrollWidth>el.clientWidth+2) problem((el.className||el.id||'page')+' overflow');
           }
           for(const el of document.querySelectorAll('#days button,.item,#warm,#thumb button,.timerbtns button,#prepSet,#swap,#useLoad,.setline button,.setline input')){

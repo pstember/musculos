@@ -1,17 +1,17 @@
 // Warm-up work is recorded independently of the prescribed working sets.
 const practice = {
-  'Hang power clean':'Use the empty bar, then a few light doubles to reach your working weight.',
-  'Front squat':'Build up with light squat sets before your first working set.',
-  'Strict pull-up':'Practise a few easy reps with assistance or body weight.',
-  'Incline dumbbell press':'Rehearse your press with a light pair of dumbbells.',
-  'Romanian deadlift':'Practise the hinge and ramp up with a light load.',
-  'Chest-supported row':'Start with a light set, keeping your chest supported.',
-  'Seated dumbbell press':'Rehearse the overhead range with a light pair of dumbbells.',
-  'Straight-arm pulldown':'Practise a few controlled pulls on a light setting.',
-  'Rope face pull':'Use a light set to find a comfortable rope height.',
-  'Kettlebell EMOM':'Practise a few light swings before you start the circuit.',
-  'Neutral-grip pulldown':'Start with an easy set at a light cable setting.',
-  'Machine chest press':'Rehearse the press with a light load before your first set.'
+  'Hang power clean':'2 reps at 50% of your working weight, 2 at 70%, then 2 at 85%.',
+  'Front squat':'5 reps at 50% of your working weight, then 3 at 75%.',
+  'Strict pull-up':'5 easy reps with a band, or 5 light pulldowns.',
+  'Incline dumbbell press':'8 reps at 50% of your working weight.',
+  'Romanian deadlift':'5 reps at 60% of your working weight.',
+  'Chest-supported row':'8 reps at 50% of your working weight.',
+  'Seated dumbbell press':'8 reps at 50% of your working weight.',
+  'Straight-arm pulldown':'8 reps on a light setting.',
+  'Rope face pull':'10 reps on a light setting. Find a comfortable rope height.',
+  'Kettlebell EMOM':'8 swings with a light bell.',
+  'Neutral-grip pulldown':'8 reps at 50% of your working weight.',
+  'Machine chest press':'8 reps at 50% of your working weight.'
 };
 const phone=matchMedia('(max-width: 960px)');
 function prepLabel(e){
@@ -21,7 +21,7 @@ function prepLabel(e){
  return '';
 }
 function prepText(e){
- return practice[e.name] || (e.planned&&'Start with a light set to rehearse the movement.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
+ return practice[e.name] || (e.planned&&'One light set of 5–8 reps, at about half your effort.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
 }
 function targetLine(e){
  if(e.type==='lift')return dose(e)+' · '+e.sec+'s rest';

@@ -66,7 +66,7 @@ function config(){
 function warmup(){
  if(isWarm){$('trigger').click();return}
 
- const go=()=>{timer=blank();isWarm=true;start(timer);drawClock();if(!phone.matches)$('timer').scrollIntoView({block:'nearest'})};
+ const go=()=>{timer=blank();isWarm=true;start(timer);drawClock();if(phone.matches)$('warmup').scrollIntoView({block:'start'});else $('timer').scrollIntoView({block:'nearest'})};
  if(!timer.finished&&(timer.active||timer.elapsed))confirmAction('Starting the warm-up replaces the current exercise timer.',go,'Start warm-up');else go()
 }
 function setTime(s){

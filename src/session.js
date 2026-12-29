@@ -31,16 +31,16 @@ function targetLine(e){
 }
 function finishedPrep(k=i){return mem.prefs['warm-'+key(k)]===true}
 function list(){
- const es=exercises(), n=es.filter((_,k)=>done(k)).length;
+ const es=exercises(), n=es.filter((_,k)=>done(k)).length, due=es.filter((_,k)=>done(k)||!resting(k)).length;
  const warm=days[d].warm;
- const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/es.length}%"></span></div><span class="counter">${n} / ${es.length} done</span></div>`;
+ const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/due}%"></span></div><span class="counter">${n} / ${due} done</span></div>`;
  const intro=warm?`<button class="warmband" id="warm" aria-label="Start ${warm}-minute warm-up">${ic('bolt')}<b>Warm-up</b><span>${warm} min</span><span class="warmstart">${ic('play')} Start</span></button>`:'';
  return top+intro+es.map((e,k)=>{
-  const label=prepLabel(e),checked=finishedPrep(k),all=done(k);
+  const rest=resting(k)&&!done(k),label=rest?'':prepLabel(e),checked=finishedPrep(k),all=done(k);
   const used=(mem.marks[key(k)]||[]).filter(Boolean).length;
   const status=all?`<span class="dot checked">${ic('check')}</span>`:count(e)>1?`<span class="tally">${used}/${count(e)}</span>`:ic('next');
   const lead=e.type==='swim'?ic('water'):e.type==='run'?ic('run'):num(k+1);
-  return `<button class="item" data-ex="${k}" aria-current="${i===k}" aria-controls="work"><span class="idx">${lead}</span><span class="txt">${e.name}<small>${targetLine(e)}${label?`<span class="prep-tag ${checked?'verified':''}">${checked?ic('check'):''}${label}</span>`:''}</small></span>${status}</button>`
+  return `<button class="item" data-ex="${k}" aria-current="${i===k}" aria-controls="work"><span class="idx">${lead}</span><span class="txt">${e.name}<small>${targetLine(e)}${rest?'<span class="prep-tag">Skip this week</span>':''}${label?`<span class="prep-tag ${checked?'verified':''}">${checked?ic('check'):''}${label}</span>`:''}</small></span>${status}</button>`
  }).join('')
 }
 function plan(){

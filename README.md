@@ -4,6 +4,8 @@
 
 Three strength sessions, four runs, two 30-minute swims and a Sunday rest day. The main leg work falls on Monday to allow recovery before Friday’s 12–16 km run. Lifting stops at 55 minutes including the warm-up.
 
+In week 1, Monday and Tuesday trade places and Wednesday’s kettlebell circuit is dropped. The PDF still shows the usual order.
+
 ## Using the workout
 
 - In Safari, choose the week and day. Tap an exercise to see how the movement looks, how to do it well, the muscles involved and the set checklist. **Play movement** animates the drawing. Tap **Plan** to jump back to the full session.

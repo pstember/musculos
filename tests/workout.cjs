@@ -16,10 +16,10 @@ async function verify(browser) {
   await context.route('**/*', route => route.request().url()===url
     ? route.fulfill({ contentType: 'text/html', body: pageHtml })
     : route.abort());
-  // A fixed Monday, so the start date and today's session do not depend on when the test runs.
+  // A fixed Tuesday (the full body power day in week 1), so the start date and today's session do not depend on when the test runs.
   await context.addInitScript(() => {
-    const monday = new Date(2026,11,28,10).getTime(), stored = () => { try { return Number(localStorage.getItem('testNow')); } catch { return 0; } };
-    Date.now = () => (stored() || monday) + performance.now();
+    const base = new Date(2026,11,29,10).getTime(), stored = () => { try { return Number(localStorage.getItem('testNow')); } catch { return 0; } };
+    Date.now = () => (stored() || base) + performance.now();
   });
   const p = await context.newPage();
   p.setDefaultTimeout(4500);
@@ -354,6 +354,24 @@ async function verify(browser) {
   await tap(await p.locator('#importReplace').count() ? '#importReplace' : '#importKeep');
   await tap('#logbook');
   assert.equal(await p.locator('#modalbody img').count(),0);
+
+  // Week 1 trades Monday and Tuesday and drops the circuit. Weeks 2 and 3 keep the usual order.
+  assert.deepEqual(await p.evaluate(() => [0,1,2].map(wk => [...order(wk)].join(''))),['1023456','0123456','0123456']);
+  await tap('#close');
+  await choose(0);
+  assert.deepEqual(await p.locator('#days button').evaluateAll(all => all.slice(0,3).map(b => b.getAttribute('aria-label')+'|'+b.dataset.day)),
+    ['Monday, Core & carries|1','Tuesday, Full body power, today|0','Wednesday, Full body conditioning|2']);
+  await p.evaluate(() => navigate(0,1,0));
+  assert.match(await read('.cue'),/Keep this run easy/);
+  await p.evaluate(() => navigate(0,2,0));
+  assert.match(await read('.item[data-ex="4"]'),/Skip this week/);
+  assert.match(await read('#plan .counter'),/\/ 5 done/);
+  await p.evaluate(() => navigate(1,2,0));
+  assert.match(await read('#plan .counter'),/\/ 6 done/);
+  // A file saved before the change still lands on the right session.
+  assert.deepEqual(await p.evaluate(() => ['Monday','Tuesday'].map(day => planImport('Week,Day,Exercise,Result\n1,'+day+',Front squat,x').entries[0].k)),['0-0-1','0-0-1']);
+  await p.evaluate(() => navigate(2,0,0));
+  await tap('#logbook');
 
   // Progress charts.
   await p.evaluate(() => { mem.sets['0-0-2-1']=''; });

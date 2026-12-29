@@ -26,7 +26,9 @@ function planImport(text){
  if(!['Week','Day','Exercise','Result'].every(h=>h in col))return null;
  const out={entries:[],skipped:0,start:''};
  for(const row of rows){
-  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
+  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,weekday=names.indexOf(get('Day')),name=get('Exercise');
+  // Files saved before week 1 changed list its sessions under their usual days.
+  const has=x=>days[x]?.ex.some((_,k)=>options(x,k).includes(name)),moved=order(week)[weekday],day=has(moved)?moved:weekday;
   const place=get('Position')?get('Position')-1:(days[day]?.ex||[]).findIndex((_,k)=>options(day,k).includes(name));
   if(!weeks[week]||!days[day]?.ex[place]||!options(day,place).includes(name)){out.skipped++;continue}
   if(/^\d{4}-\d\d-\d\d$/.test(from)&&!isNaN(new Date(from+'T12:00:00')))out.start=from;

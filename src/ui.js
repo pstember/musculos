@@ -189,7 +189,7 @@ function openLog(single){
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
  $('import').onclick=()=>{commit();$('importFile').click()};
  $('importFile').onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)readImport(file)};
- $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected']];
+ $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts']];
  for(let a=0;a<3;a++)days.forEach((day,b)=>day.ex.forEach((_,c)=>options(b,c).forEach(name=>{
  const ex=variant(b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
  // List a swap only if it is selected or holds results.
@@ -197,7 +197,7 @@ function openLog(single){
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No'])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start||''])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};

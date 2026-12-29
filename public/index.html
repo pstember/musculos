@@ -1184,11 +1184,12 @@ function parseSet(text){
 function planImport(text){
  const [head=[],...rows]=parseCsv(text),col=Object.fromEntries(head.map((h,n)=>[h.trim(),n]));
  if(!['Week','Day','Exercise','Result'].every(h=>h in col))return null;
- const out={entries:[],skipped:0};
+ const out={entries:[],skipped:0,start:''};
  for(const row of rows){
-  const get=h=>(row[col[h]]??'').trim(),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
+  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
   const place=get('Position')?get('Position')-1:(days[day]?.ex||[]).findIndex((_,k)=>options(day,k).includes(name));
   if(!weeks[week]||!days[day]?.ex[place]||!options(day,place).includes(name)){out.skipped++;continue}
+  if(/^\d{4}-\d\d-\d\d$/.test(from)&&!isNaN(new Date(from+'T12:00:00')))out.start=from;
   const e=variant(day,place,name),k=logKey(week,day,place,name),marks=[],sets=[];
   for(const n of get('Set numbers').split(',').map(Number))if(n>=1&&n<=count(e,week))marks[n-1]=true;
   if(!['lift','hold'].includes(e.type)&&Number(get('Completed sets or activities'))>0)marks[0]=true;
@@ -1210,7 +1211,8 @@ function clashes({k,marks,sets,note}){
   mine.some(Boolean)&&marks.some(Boolean)&&Array.from({length:8},(_,z)=>!!mine[z]!==!!marks[z]).some(Boolean)
 }
 // Blank cells in the file never erase anything. fileWins decides what happens where both have a value.
-function applyImport({entries},fileWins){
+function applyImport({entries,start},fileWins){
+ if(start&&(fileWins||!mem.prefs.start))mem.prefs.start=isoDate(mondayOf(new Date(start+'T12:00:00')));
  for(const {k,marks,sets,note,prefs} of entries){
   const mine=mem.marks[k]||[];
   if(marks.some(Boolean)&&(fileWins||!mine.some(Boolean)))mem.marks[k]=Array.from({length:Math.max(mine.length,marks.length)},(_,z)=>!!marks[z]);
@@ -1424,7 +1426,7 @@ function openLog(single){
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
  $('import').onclick=()=>{commit();$('importFile').click()};
  $('importFile').onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)readImport(file)};
- $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected']];
+ $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts']];
  for(let a=0;a<3;a++)days.forEach((day,b)=>day.ex.forEach((_,c)=>options(b,c).forEach(name=>{
  const ex=variant(b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
  // List a swap only if it is selected or holds results.
@@ -1432,7 +1434,7 @@ function openLog(single){
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No'])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start||''])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};

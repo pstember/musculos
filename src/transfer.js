@@ -24,11 +24,12 @@ function parseSet(text){
 function planImport(text){
  const [head=[],...rows]=parseCsv(text),col=Object.fromEntries(head.map((h,n)=>[h.trim(),n]));
  if(!['Week','Day','Exercise','Result'].every(h=>h in col))return null;
- const out={entries:[],skipped:0};
+ const out={entries:[],skipped:0,start:''};
  for(const row of rows){
-  const get=h=>(row[col[h]]??'').trim(),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
+  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
   const place=get('Position')?get('Position')-1:(days[day]?.ex||[]).findIndex((_,k)=>options(day,k).includes(name));
   if(!weeks[week]||!days[day]?.ex[place]||!options(day,place).includes(name)){out.skipped++;continue}
+  if(/^\d{4}-\d\d-\d\d$/.test(from)&&!isNaN(new Date(from+'T12:00:00')))out.start=from;
   const e=variant(day,place,name),k=logKey(week,day,place,name),marks=[],sets=[];
   for(const n of get('Set numbers').split(',').map(Number))if(n>=1&&n<=count(e,week))marks[n-1]=true;
   if(!['lift','hold'].includes(e.type)&&Number(get('Completed sets or activities'))>0)marks[0]=true;
@@ -50,7 +51,8 @@ function clashes({k,marks,sets,note}){
   mine.some(Boolean)&&marks.some(Boolean)&&Array.from({length:8},(_,z)=>!!mine[z]!==!!marks[z]).some(Boolean)
 }
 // Blank cells in the file never erase anything. fileWins decides what happens where both have a value.
-function applyImport({entries},fileWins){
+function applyImport({entries,start},fileWins){
+ if(start&&(fileWins||!mem.prefs.start))mem.prefs.start=isoDate(mondayOf(new Date(start+'T12:00:00')));
  for(const {k,marks,sets,note,prefs} of entries){
   const mine=mem.marks[k]||[];
   if(marks.some(Boolean)&&(fileWins||!mine.some(Boolean)))mem.marks[k]=Array.from({length:Math.max(mine.length,marks.length)},(_,z)=>!!marks[z]);

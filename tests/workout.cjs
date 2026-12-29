@@ -314,8 +314,7 @@ async function verify(browser) {
   };
   const log = () => p.evaluate(() => {
     const tidy = o => Object.fromEntries(Object.entries(o).filter(([,v]) => Array.isArray(v) ? v.some(Boolean) : v).map(([k,v]) => [k,Array.isArray(v) ? Array.from(v,Boolean) : v]).sort());
-    const { start, ...prefs } = mem.prefs;
-    return { marks:tidy(mem.marks), notes:tidy(mem.notes), sets:tidy(mem.sets), prefs:tidy(prefs) };
+    return { marks:tidy(mem.marks), notes:tidy(mem.notes), sets:tidy(mem.sets), prefs:tidy(mem.prefs) };
   });
   await p.evaluate(() => {
     Object.assign(mem.sets,{'0-0-2-0':'-10|8','0-0-2-1':'2.5|6','0-1-1-0':'24|','0-1-2~Side plank-0':''});
@@ -325,6 +324,7 @@ async function verify(browser) {
     persist(); render();
   });
   const original = await log();
+  assert.equal(original.prefs.start,'2026-12-28');
   await tap('#logbook');
   const saving = p.waitForEvent('download');
   await tap('#export');

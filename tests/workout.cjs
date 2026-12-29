@@ -425,8 +425,10 @@ async function verify(browser) {
   await p.evaluate(() => localStorage.clear());
   await p.reload();
   assert.equal((await read('#daytitle')).toLowerCase(),'rest day');
-  assert.equal(await p.locator('#app').isVisible(),false);
-  await tap('#goNext');
+  assert.equal(await read('#plan .counter'),'Optional');
+  assert.equal(await p.locator('#days .done').count(),0);
+  assert.equal(await p.evaluate(() => [0,3,6].every(n => dayAt(0,n).ex.length===5 && dayAt(0,n).ex.every(e => e.optional && !gauge[e.name]))),true);
+  await tap('[data-day="1"]');
   assert.equal((await read('#daytitle')).toLowerCase(),'full body power');
   assert.match(await read('#plan .counter'),/0 \/ 6 done/);
   assert.match(await read('.item[data-ex="6"]'),/Optional/);
@@ -434,13 +436,13 @@ async function verify(browser) {
   await p.fill('[data-load="0"][data-part-of="kg"]','60');
   await p.fill('[data-load="0"][data-part-of="reps"]','2');
   assert.deepEqual(await p.evaluate(() => [0,1,2,3,4,5,6].map(day => dayAt(0,day).ex.map(e => e.name).join(', '))),[
-    '',
+    'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book',
     'Hang power clean, Front squat, Strict pull-up, Incline dumbbell press, Romanian deadlift, Dumbbell lateral raise, Easy swim',
     'Chest-supported row, Seated dumbbell press, Straight-arm pulldown, Rope face pull, Suitcase carry, Cable Pallof press, Short easy run',
-    'Wall slide, Open book, Ankle rock',
+    'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book',
     'Long run, Cool-down walk, Ankle rock, Hip flexor stretch, Upper-back rotation',
     'Recovery run, Push-up, Side plank, Dead bug',
-    '']);
+    'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book']);
   assert.equal(await p.evaluate(() => [1,2].every(wk => days.every((day,n) => dayAt(wk,n)===day))),true);
   await choose(1);
   await p.evaluate(() => navigate(1,0,0));

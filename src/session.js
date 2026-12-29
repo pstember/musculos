@@ -33,7 +33,7 @@ function finishedPrep(k=i){return mem.prefs['warm-'+key(k)]===true}
 function list(){
  const es=exercises(), n=es.filter((_,k)=>done(k)).length, due=es.filter((_,k)=>done(k)||!settled(k)).length;
  const warm=dayAt(w,d).warm;
- const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/due}%"></span></div><span class="counter">${n} / ${due} done</span></div>`;
+ const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${due?100*n/due:0}%"></span></div><span class="counter">${due?n+' / '+due+' done':'Optional'}</span></div>`;
  const intro=warm?`<button class="warmband" id="warm" aria-label="Start ${warm}-minute warm-up">${ic('bolt')}<b>Warm-up</b><span>${warm} min</span><span class="warmstart">${ic('play')} Start</span></button>`:'';
  return top+intro+es.map((e,k)=>{
   const label=prepLabel(e),checked=finishedPrep(k),all=done(k);

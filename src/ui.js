@@ -107,7 +107,7 @@ function confirmAction(message,act,button='Continue'){
 function renderNav(){
  $('week').value=w;
  const now=todaySlot(),isToday=j=>now&&now.w===w&&now.d===j;
- $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${dayAt(w,j).title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${!isRest(j)&&dayAt(w,j).ex.every((_,k)=>settled(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
+ $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${dayAt(w,j).title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${!isRest(j)&&dayAt(w,j).ex.every((_,k)=>settled(k,j))&&dayAt(w,j).ex.some((_,k)=>done(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
 }
 function paint(p,s){
  const pri=p.split(' '),sec=s.split(' ');

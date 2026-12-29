@@ -1,0 +1,64 @@
+name: Test and publish
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: python3 build.py
+      - name: Check that public/ was rebuilt
+        run: |
+          git diff --quiet -- public/index.html || {
+            echo "::error::public/index.html is out of date. Run python3 build.py and commit public/."
+            exit 1
+          }
+      - name: Install the browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Test
+        run: node tests/workout.cjs
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    concurrency:
+      group: publish
+    steps:
+      - uses: actions/checkout@v5
+      - name: Copy public/ to the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth=1 origin gh-pages
+          git worktree add -B gh-pages ../site FETCH_HEAD
+          git -C ../site rm -rq --ignore-unmatch .
+          mkdir -p ../site
+          cp -R public/. ../site/
+          cd ../site
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The live site is already up to date."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore: publish ${GITHUB_SHA::7}"
+          git push origin gh-pages
+          # A push made with the workflow token does not start a Pages build, so ask for one.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

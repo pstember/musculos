@@ -176,7 +176,7 @@ function openLog(single){
   return `<label>${e.name} <span class="counter"> · ${dose(e)}</span><input data-log="${k}" placeholder="${hint}" maxlength="180" value="${esc(mem.notes[k]||'')}">${setsOf(k).length?`<small class="logged">${setsOf(k).map(x=>setText(x,e)).join(' · ')}</small>`:''}</label>`
  }).join('');
  const tabs=single?'':'<div class="zones"><button data-log-tab="day" aria-pressed="true">This day</button><button data-log-tab="progress" aria-pressed="false">Progress</button></div><div id="progress" hidden></div>';
- showDialog('Week '+(w+1)+' · '+names[d],tabs+'<div id="daylog">'+(rows||'<p>Full rest day</p>')+'<p>Save your notes here. Warm-up sets are tracked separately from working sets. Each week has its own log.</p><div class="tools"><button class="solid" id="saveLog">Save log</button><button class="border" id="export">Export all weeks (.csv)</button></div></div>','log');
+ showDialog('Week '+(w+1)+' · '+names[d],tabs+'<div id="daylog">'+(rows||'<p>Full rest day</p>')+'<p>Save your notes here. Warm-up sets are tracked separately from working sets. Each week has its own log.</p><div class="tools"><button class="solid" id="saveLog">Save log</button><button class="border" id="export">Export all weeks (.csv)</button><button class="border" id="import">Import (.csv)</button><input type="file" id="importFile" accept=".csv,text/csv,text/comma-separated-values" hidden></div></div>','log');
  document.querySelectorAll('[data-log-tab]').forEach(b=>b.onclick=()=>{
   const chart=b.dataset.logTab==='progress';
   if(chart)$('progress').innerHTML=progressView();
@@ -187,7 +187,9 @@ function openLog(single){
   document.querySelectorAll('[data-log]').forEach(el=>mem.notes[el.dataset.log]=el.value.trim());persist();if(d!==6)renderSets()
  }
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
- $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results']];
+ $('import').onclick=()=>{commit();$('importFile').click()};
+ $('importFile').onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)readImport(file)};
+ $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts']];
  for(let a=0;a<3;a++)days.forEach((day,b)=>day.ex.forEach((_,c)=>options(b,c).forEach(name=>{
  const ex=variant(b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
  // List a swap only if it is selected or holds results.
@@ -195,7 +197,7 @@ function openLog(single){
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; ')])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start||''])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
@@ -209,7 +211,7 @@ $('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><
  '<h3>When to add weight</h3><p>From week 2, each exercise shows your last results and a suggestion. Reach the top of the rep range in every set, then add the smallest step. Ignore it if you are tired or your technique slips.</p>'+
  '<h3>Track your V-taper</h3><p>Open Logbook, then Progress. Compare strict pull-up reps and lateral raises at the same weight. Check whether the same circuit feels easier. Visible changes often take longer than three weeks.</p>'+
  '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its movement, tips and muscle map. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Type your weight and reps next to each set. Ticking a set repeats the weight of the set before it. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+
- '<h3>Saving results</h3><p>Results stay in this browser when storage is available. Timers keep counting if the page reloads. Export a CSV from Logbook for a separate copy.</p>');
+ '<h3>Saving results</h3><p>Results stay in this browser when storage is available. Timers keep counting if the page reloads. Export a CSV from Logbook for a separate copy. Import that file to restore your results or move them to another browser.</p>');
  $('startDate').onchange=ev=>{
   const v=ev.target.value;
   if(!v){mem.prefs.start='';persist();renderNav();notify('Start date cleared');return}

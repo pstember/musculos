@@ -247,6 +247,23 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 .mini-chart circle{fill:var(--mark);stroke:var(--box);stroke-width:2}
 .mini-chart text{fill:var(--muted);font-size:13px;text-anchor:middle}.mini-chart text.val{fill:var(--fg);font-size:16px;font-weight:660}
 
+/* Warm-up steps */
+#app{grid-template-rows:auto 1fr}
+#plan{grid-column:1;grid-row:1}#warmup{grid-column:1;grid-row:2;align-self:start;padding:16px 12px}#work{grid-column:2;grid-row:1/span 2}
+#app:has(#warmup[hidden]) #plan{grid-row:1/span 2}
+#warmup{scroll-margin-top:10px}
+#warmup ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#warmup li{display:flex;gap:12px;align-items:center}
+#warmup li>div{flex:1;min-width:0}
+#warmup li b{font-size:14.5px;font-weight:650;margin-right:8px}
+#warmup .dose{color:var(--prep);font-weight:620;font-size:13.5px;white-space:nowrap}
+#warmup p{font-size:13.5px;line-height:1.45;color:var(--sub);margin-top:2px}
+#warmup .mini{width:62px;height:62px;display:grid;place-items:center}#warmup .mini svg:not(.icon){width:56px;height:56px}
+#warmup .mini .icon{width:26px;height:26px;color:var(--muted)}
+#warmup .mini .icon path,#warmup .mini .icon circle{fill:none;stroke:currentColor;stroke-width:1.85}
+#warmup .after{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
+.cue b{color:var(--fg);font-weight:640}
+
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
  :root{--gutter:14px;--pad-bottom:env(safe-area-inset-bottom,0px);--dock-size:calc(119px + var(--pad-bottom))}
@@ -462,6 +479,7 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
  </div>
  <div id="app">
   <aside id="plan" class="panel" aria-label="Full session"></aside>
+  <section id="warmup" class="panel" aria-label="Warm-up steps" hidden></section>
   <article id="work" class="panel">
    <section id="movement" aria-label="Movement illustration"></section>
    <dl id="form" aria-label="Technique tips"></dl>
@@ -538,6 +556,26 @@ const days=[
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
 const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
+// Warm-up steps by session: name, amount, how, drawing. Times add up to the session's warm-up.
+const easyStart=(minutes,how)=>['Bike, rower or brisk walk',minutes+' min',how,''];
+const upperSteps=[
+ easyStart(2,'Keep it easy. Get your shoulders moving if you can.'),
+ ['Wall slides','8','Slide up only as far as your ribs stay down.','Wall slide'],
+ ['Band pull-aparts','15','Use a light band, or a very light face pull.','Band pull-apart'],
+ ['Push-ups','8','Put your hands on a bench to make them easy.','Push-up']
+];
+const warmSteps={
+ 0:[
+  easyStart(3,'Finish slightly out of breath.'),
+  ['Leg swings','10 / leg','Swing front to back. Let the swing grow slowly.','Leg swing'],
+  ['Bodyweight squats','10','Pause for two seconds at the bottom of the last three.','Bodyweight squat'],
+  ['Ankle rocks','8 / side','Keep your heel down.','Ankle rock'],
+  ['Wall slides','8','Slide up only as far as your ribs stay down.','Wall slide'],
+  ['Empty bar','5 of each','Romanian deadlift, high pull, front squat, then hang power clean. For the high pull, drive with your legs and lift your elbows.','Hang power clean']
+ ],
+ 2:[...upperSteps,['Hip hinges','10','Push your hips back with soft knees. This prepares you for the swings.','Hip hinge']],
+ 5:upperSteps
+};
 
 // Movement illustrations. Each figure is a set of joints, so stills and animation share one drawing.
 // Views: s = side, f = front, t = from above. Units are arbitrary; the body keeps fixed limb lengths.
@@ -816,6 +854,22 @@ Object.assign(moves,{
  tips:['Hands just wider than your shoulders. Squeeze your glutes and tighten your abs.','Lower your whole body as one piece. Point your elbows back at about 45°.','Hips sagging or your head poking forward. Raise your hands on a bench instead.']},
 'Dumbbell Romanian deadlift':{...moves['Romanian deadlift'],draw:J=>sheet(J,{back:floor(),front:bells(J.w,90)}),
  tips:['Hold the dumbbells at the front of your thighs. Unlock your knees and keep that bend.','Push your hips towards the wall behind you. Let the dumbbells brush your legs on the way down.','Letting the dumbbells swing away from your legs. That loads your lower back.']},
+'Leg swing':{v:'s',at:['Leg behind you','Swing forward'],track:'f',
+ p:[{h:[92,100],t:4,a:[30,40],b:[-20,-5],l:[-24,-46],m:[92,184,1],fa:50,ga:0},{h:[92,100],t:-3,a:[-24,-8],b:[24,40],l:[58,46],m:[92,184,1],fa:-40,ga:0}],
+ draw:J=>sheet(J,{back:floor()}),
+ tips:['Hold a wall or rack for balance.','Keep your body tall and still. Only the leg moves.','Forcing the height. It should feel loose, not stretched.']},
+'Bodyweight squat':{v:'s',at:['Stand tall','Sit down, arms forward'],track:'hip',
+ p:[{h:[92,101],t:1,a:[8,14],l:[92,184,1]},{h:[68,150],t:24,n:-14,a:[92,90],l:[92,184,1]}],
+ draw:J=>sheet(J,{back:floor()}),
+ tips:['Feet just wider than your hips.','Reach forward for balance. Keep your heels down.','Rushing the bottom.']},
+'Hip hinge':{v:'s',at:['Stand tall','Hips back, back flat'],track:'hip',
+ p:[{h:[98,101],t:0,a:akimbo(98,101),l:[98,184,1]},{h:[73,108],t:66,n:4,a:[99,107,80,105],l:[96,184,1]}],
+ draw:J=>sheet(J,{back:floor()}),
+ tips:['Hands on your hips, knees soft.','Push your hips back until your hamstrings feel tight.','Bending your back or turning it into a squat.']},
+'Band pull-apart':{v:'t',from:'above',box:[10,24,180,180],at:['Arms straight ahead','Pull the band apart'],track:'w',
+ p:[{c:[100,130],a:[21,101,16,74]},{c:[100,130],a:[47,121,74,111]}],
+ draw:J=>sheet(J,{back:path([J.w2,J.w],'mv-line',4)}),
+ tips:['Hold the band at shoulder height, palms down.','Pull until the band touches your chest.','Shrugging or bending your elbows.']},
 'Side plank':{v:'f',flat:true,box:[-14,26,232,232],at:['Set your elbow','Lift into a straight line'],
  p:[{side:0},{side:1}],
  draw:J=>J.svg,
@@ -1046,6 +1100,23 @@ function carryLoad(z){
  if(!g||g.kind==='reps'||z===0||readSet(k,z).kg!==null)return;
  const before=readSet(k,z-1).kg;
  if(before!==null)writeSet(k,z,'kg',before)
+}
+
+// Rest as a sentence for the exercise description.
+function restLine(e){
+ if(e.type!=='lift'||!e.sec)return '';
+ const m=e.sec/60,time=Number.isInteger(m)?m+(m===1?' minute':' minutes'):e.sec+' seconds';
+ return `Rest ${time} ${e.side?'once both sides are done':'after each set'}.`
+}
+// Warm-up steps for the day, below the plan.
+function renderWarmup(){
+ const steps=warmSteps[d];
+ $('warmup').hidden=!steps;
+ if(!steps)return;
+ $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${days[d].warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
+  const m=move&&partOf(move);
+  return `<li><figure class="mini">${m?`<svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,m.at.length-1)}</svg>`:ic('run')}</figure><div><b>${name}</b><span class="dose">${amount}</span><p>${how}</p></div></li>`
+ }).join('')}</ol><p class="after">Then do the warm-up sets shown with each lift. Rest 30–60 seconds between them. They should feel easy.</p>`
 }
 
 // Swap dialog.
@@ -1372,7 +1443,7 @@ function renderExercise(){
  e.type==='swim'?metric('Duration','30 min')+metric('Rounds',e.work===3?5:4):
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
- <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}</p><div id="sets" class="sets"></div>`;
+ <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
  if($('swap'))$('swap').onclick=openSwap;
  movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
@@ -1382,7 +1453,7 @@ function render(){
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
  if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
  $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
- plan();renderExercise();drawSession();drawClock()
+ plan();renderWarmup();renderExercise();drawSession();drawClock()
 }
 const mapinfo='The colours illustrate typical muscle involvement for this movement. Your technique and load can change which muscles work hardest. The shoulder regions are approximate. For mobility exercises, the map indicates the general area being moved or stretched.';
 function zoomMap(zone){
@@ -1458,18 +1529,18 @@ $('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><
 
 // Warm-up work is recorded independently of the prescribed working sets.
 const practice = {
-  'Hang power clean':'Use the empty bar, then a few light doubles to reach your working weight.',
-  'Front squat':'Build up with light squat sets before your first working set.',
-  'Strict pull-up':'Practise a few easy reps with assistance or body weight.',
-  'Incline dumbbell press':'Rehearse your press with a light pair of dumbbells.',
-  'Romanian deadlift':'Practise the hinge and ramp up with a light load.',
-  'Chest-supported row':'Start with a light set, keeping your chest supported.',
-  'Seated dumbbell press':'Rehearse the overhead range with a light pair of dumbbells.',
-  'Straight-arm pulldown':'Practise a few controlled pulls on a light setting.',
-  'Rope face pull':'Use a light set to find a comfortable rope height.',
-  'Kettlebell EMOM':'Practise a few light swings before you start the circuit.',
-  'Neutral-grip pulldown':'Start with an easy set at a light cable setting.',
-  'Machine chest press':'Rehearse the press with a light load before your first set.'
+  'Hang power clean':'2 reps at 50% of your working weight, 2 at 70%, then 2 at 85%.',
+  'Front squat':'5 reps at 50% of your working weight, then 3 at 75%.',
+  'Strict pull-up':'5 easy reps with a band, or 5 light pulldowns.',
+  'Incline dumbbell press':'8 reps at 50% of your working weight.',
+  'Romanian deadlift':'5 reps at 60% of your working weight.',
+  'Chest-supported row':'8 reps at 50% of your working weight.',
+  'Seated dumbbell press':'8 reps at 50% of your working weight.',
+  'Straight-arm pulldown':'8 reps on a light setting.',
+  'Rope face pull':'10 reps on a light setting. Find a comfortable rope height.',
+  'Kettlebell EMOM':'8 swings with a light bell.',
+  'Neutral-grip pulldown':'8 reps at 50% of your working weight.',
+  'Machine chest press':'8 reps at 50% of your working weight.'
 };
 const phone=matchMedia('(max-width: 960px)');
 function prepLabel(e){
@@ -1479,7 +1550,7 @@ function prepLabel(e){
  return '';
 }
 function prepText(e){
- return practice[e.name] || (e.planned&&'Start with a light set to rehearse the movement.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
+ return practice[e.name] || (e.planned&&'One light set of 5–8 reps, at about half your effort.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
 }
 function targetLine(e){
  if(e.type==='lift')return dose(e)+' · '+e.sec+'s rest';
@@ -1699,7 +1770,7 @@ function config(){
 function warmup(){
  if(isWarm){$('trigger').click();return}
 
- const go=()=>{timer=blank();isWarm=true;start(timer);drawClock();if(!phone.matches)$('timer').scrollIntoView({block:'nearest'})};
+ const go=()=>{timer=blank();isWarm=true;start(timer);drawClock();if(phone.matches)$('warmup').scrollIntoView({block:'start'});else $('timer').scrollIntoView({block:'nearest'})};
  if(!timer.finished&&(timer.active||timer.elapsed))confirmAction('Starting the warm-up replaces the current exercise timer.',go,'Start warm-up');else go()
 }
 function setTime(s){

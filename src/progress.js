@@ -8,6 +8,7 @@ const swapsFor={
  'Incline dumbbell press':['Machine chest press','Push-up'],
  'Romanian deadlift':['Dumbbell Romanian deadlift'],
  'Dumbbell lateral raise':['Cable lateral raise'],
+ 'Goblet squat':['Leg press'],
  'Suitcase carry':['Side plank'],
  'Cable Pallof press':['Side plank'],
  'Chest-supported row':['Seated cable row','One-arm dumbbell row'],
@@ -157,7 +158,7 @@ function carryLoad(z){
 // Effort. Big lifts get a share of the one-rep max (1RM): the weight you could lift for the planned reps
 // plus the reps left over (Epley), rounded to 5%. Nobody tests a 1RM on small or bodyweight moves, so those show reps left.
 const byMax=['Front squat','Leg press','Incline dumbbell press','Romanian deadlift','Dumbbell Romanian deadlift','Chest-supported row','One-arm dumbbell row','Seated dumbbell press','Standing dumbbell press','Neutral-grip pulldown','Machine chest press','Seated cable row'];
-const spareReps=(e,week=w)=>week===0||/Romanian/.test(e.name)?3:2;
+const spareReps=(e,week=w)=>e.left||(week===0||/Romanian/.test(e.name)?3:2);
 function effort(e,week=w){
  if(e.name==='Hang power clean')return {pct:70,line:'Use about 70% of your 1RM. Every rep should be fast.'};
  if(!gauge[e.name]||gauge[e.name].kind==='load'||e.name==='Kettlebell swing')return null;

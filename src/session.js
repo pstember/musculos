@@ -2,6 +2,7 @@
 const practice = {
   'Hang power clean':'5 reps with just the bar. Then 2 reps at 50% of your working weight, 2 at 70% and 2 at 85%.',
   'Front squat':'5 reps at 50% of your working weight, then 3 at 75%.',
+  'Goblet squat':'5 reps with a light dumbbell.',
   'Strict pull-up':'5 easy reps with a band, or 5 light pulldowns.',
   'Incline dumbbell press':'8 reps at 50% of your working weight.',
   'Romanian deadlift':'5 reps at 60% of your working weight.',

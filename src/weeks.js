@@ -12,7 +12,18 @@ const circuit=[
  from(3,'Open book',{sec:15})
 ].map(e=>({...e,optional:true}));
 const circuitTip='Only if you feel like it. Do one round, about 8 minutes, moving slowly. Go round again if it feels good. If you run too, do this after the run. Stop if anything hurts.';
-const changes={0:{
+// Weeks 2 and 3: legs twice a week, so a missed Monday costs less. Three reps left keeps Friday's run safe.
+const legsAgain={...days[2],ex:days[2].ex.map(e=>e.name==='Straight-arm pulldown'?{...e,name:'Goblet squat',...spare['Goblet squat'],reps:'8–10',sec:90,left:3}:e),
+ tip:'The goblet squats are light on purpose. They keep your legs strong without tiring them before Friday. '+days[2].tip};
+// Optional wake-up moves for Thursday.
+const wakeUp=(name,reps,cue,p,s,extra={})=>({name,type:'lift',sets:2,reps,sec:30,cue,p,s,optional:true,...extra});
+const lightDay={...days[3],tip:'Finished early or feeling fresh? Add the three optional moves at the end, about 6 minutes. They should wake you up, not tire you, so skip them if your legs feel heavy. '+days[3].tip,
+ ex:[...days[3].ex,
+  wakeUp('Glute bridge','10','Lift your hips until your body makes a straight line from shoulders to knees. Lower slowly.','glutes','hams abs'),
+  wakeUp('Bird dog','6','Reach one arm forward and the opposite leg back. Keep your back flat and still.','abs lumbar','glutes shoulders',{side:true}),
+  wakeUp('Band pull-apart','12','Hold a light band in front of you with straight arms. Pull it apart until it touches your chest. No band? Skip this one.','rear upper','traps')
+ ]};
+const changes={1:{2:legsAgain,3:lightDay},2:{2:legsAgain,3:lightDay},0:{
  0:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip+' Your first session is tomorrow, so pack your gear tonight.'},
  6:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip},
  1:{...days[0],steps:warmSteps[0],meta:['50–55 min','Optional swim'],

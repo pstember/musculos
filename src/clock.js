@@ -45,6 +45,7 @@ function drawSession(){
   if(session.active)stop(session);else{if(session.finished)session=blank();start(session)}
   drawSession();awake()
  };
+ saveTimers();
  if($('sessionReset'))$('sessionReset').onclick=()=>{session=blank();drawSession();awake()}
 }
 function config(){
@@ -107,7 +108,7 @@ function drawClock(){
   $('skip').disabled=f||timer.part>=seq.length-1;
   $('skip').onclick=()=>{timer.elapsed=seq[timer.part].end;timer.since=Date.now();tick();drawClock()}
  }
- drawQuick();paintWarm();tick()
+ drawQuick();paintWarm();tick();saveTimers()
 }
 function syncMap(part){
  if(current().type!=='emom'||isWarm)return;
@@ -145,6 +146,9 @@ function tick(){
  }
  $('bar').style.width=Number.isFinite(total)?(Math.min(1,t/total)*100)+'%':'0%';
 }
+if(!restoreTimers())goToday(true);
+seenDay=isoDate(today());
 soundIcon();render();
+if(timer.active||session.active){awake();document.addEventListener('pointerdown',initSound,{once:true})}
 setInterval(()=>{if(timer.active||session.active)tick()},125);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();awake()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();awake();goToday()}});

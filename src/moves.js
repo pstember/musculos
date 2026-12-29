@@ -23,6 +23,7 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const between=(p,q,t)=>[mix(p[0],q[0],t),mix(p[1],q[1],t)];
 // Joint positions for a pose.
 function joints(p,v){
+ if('side' in p)return {v,svg:sidePlank(p.side)};
  const J={v,fa:p.fa||0,ga:p.ga??p.fa??0};
  if(v==='s'){
   const t=p.t||0,h=t+(p.n||0);
@@ -47,6 +48,7 @@ function joints(p,v){
 function poseAt(d,p,q,t){
  if(t<=0)return joints(p,d.v);
  if(t>=1)return joints(q,d.v);
+ if('side' in p)return joints({side:mix(p.side,q.side,t)},d.v);
  const A=joints(p,d.v),B=joints(q,d.v),J={v:d.v,c:A.c,fa:mix(A.fa,B.fa,t),ga:mix(A.ga,B.ga,t)};
  for(const k in A)if(Array.isArray(A[k]))J[k]=between(A[k],B[k],t);
  if(d.v==='s'){
@@ -256,6 +258,51 @@ const moves={
  draw:J=>sheet(J,{back:box(82,100,36,14,'mv-seat',6)+[J.w,J.w2].map((p,z)=>path([[100+(z?-8:8),44],p],'mv-line',4)).join('')+dot([100,44],9,'mv-gear'),front:dot(J.w,5,'mv-gear')+dot(J.w2,5,'mv-gear')}),
  tips:['Set the seat so the handles sit at shoulder height. Chest flat on the pad.','Sweep your arms out in a wide arc. Think of moving your elbows, not your hands.','Squeezing your shoulder blades hard together. Your upper back takes over from your rear shoulders.']}
 };
+
+Object.assign(moves,{
+'Kettlebell swing':moves['Kettlebell EMOM'].parts[0],
+'Goblet squat':{v:'s',at:['Stand tall','Elbows inside your knees'],track:'hip',
+ p:[{h:[98,101],t:1,a:[104,78,118,58],l:[98,184,1]},{h:[74,150],t:18,n:-8,a:[98,130,114,112],l:[98,184,1]}],
+ draw:J=>sheet(J,{back:floor(),front:path([at(J.w,3,-9),at(J.w,3,11)],'mv-line',6)+path([at(J.w,-4,-10),at(J.w,10,-10)],'mv-line',8)+path([at(J.w,-4,12),at(J.w,10,12)],'mv-line',8)}),
+ tips:['Hold the top end of one dumbbell with both hands, tight to your chest. Feet just wider than your hips.','Sit straight down between your knees. Keep your chest up and the dumbbell close.','Letting the dumbbell drift forward. It pulls your upper back round.']},
+'Leg press':{v:'s',at:['Legs long, knees soft','Knees to about 90°'],track:'f',
+ p:[{h:[62,150],t:-42,a:[38,140,60,158],l:[128,103,1],fa:-52},{h:[62,150],t:-42,a:[38,140,60,158],l:[106,118,1],fa:-52}],
+ draw:J=>sheet(J,{back:floor()+pad([48,168],[8,124])+pad([52,170],[80,170])+post([60,176],[60,190])+post([92,150],[176,92]),front:pad(at(J.f,-4,-20),at(J.f,20,13),9)}),
+ tips:['Feet hip width in the middle of the plate. Lower back and hips flat on the pad.','Lower for two to three seconds. Keep your knees in line with your toes.','Hips curling off the pad at the bottom, or snapping your knees straight at the top.']},
+'Push-up':{v:'s',box:[-6,40,212,160],at:['Arms straight','Chest near the floor'],track:'sh',
+ p:[{h:[92,149],t:72,n:12,a:[146,187,-1],l:[13,180,1],fa:62},{h:[92,166],t:85,n:4,a:[146,187,-1],l:[12,181,1],fa:62}],
+ draw:J=>sheet(J,{back:floor()}),
+ tips:['Hands just wider than your shoulders. Squeeze your glutes and tighten your abs.','Lower your whole body as one piece. Point your elbows back at about 45°.','Hips sagging or your head poking forward. Raise your hands on a bench instead.']},
+'Dumbbell Romanian deadlift':{...moves['Romanian deadlift'],draw:J=>sheet(J,{back:floor(),front:bells(J.w,90)}),
+ tips:['Hold the dumbbells at the front of your thighs. Unlock your knees and keep that bend.','Push your hips towards the wall behind you. Let the dumbbells brush your legs on the way down.','Letting the dumbbells swing away from your legs. That loads your lower back.']},
+'Side plank':{v:'f',flat:true,box:[-14,26,232,232],at:['Set your elbow','Lift into a straight line'],
+ p:[{side:0},{side:1}],
+ draw:J=>J.svg,
+ tips:['Lie on your side with your elbow right under your shoulder. Stack your feet.','Push the floor away and lift your hips. Imagine a string pulling your top hip up.','Hips dropping or rolling back. End the hold when your line breaks.']},
+'One-arm dumbbell row':{v:'s',at:['Arm hangs straight','Elbow to your hip'],track:'w',
+ p:[{h:[70,120],t:74,a:[2,2],b:[134,146,1],l:[62,184,1],m:[84,184,1]},{h:[70,120],t:74,a:[92,96,94,122],b:[134,146,1],l:[62,184,1],m:[84,184,1]}],
+ draw:J=>sheet(J,{back:floor()+pad([112,158],[178,158])+post([122,162],[122,190])+post([168,162],[168,190]),front:bells(J.w,-14)}),
+ tips:['Put one hand on a bench and take a wide stance. Keep your back flat and hips level.','Start the pull with your elbow, not your hand. Lower slowly until your arm is long.','Turning your chest open to heave the weight up.']},
+'Standing dumbbell press':{v:'f',at:['Dumbbells at ear height','Press overhead'],track:'w',box:[-6,-14,212,212],
+ p:[{c:[100,58,110],a:[42,74,41,46],l:[11,149,13,184]},{c:[100,58,110],a:[29,30,22,3],l:[11,149,13,184]}],
+ draw:J=>sheet(J,{back:floor(),front:bells(J.w)+bells(J.w2)}),
+ tips:['Feet hip width. Squeeze your glutes before the first rep.','Keep your forearms vertical. Press up and slightly in, so the weights finish over your shoulders.','Leaning back as the set gets hard. Drop the weight instead.']},
+'Dumbbell pullover':{v:'s',box:[-22,10,220,190],at:['Dumbbell above your chest','Lower behind your head'],track:'w',
+ p:[{h:[112,140],t:-90,a:[176,184],l:[150,184,1]},{h:[112,140],t:-90,a:[246,256],l:[150,184,1]}],
+ draw:J=>sheet(J,{back:floor()+pad([112,158],[40,158])+post([50,163],[50,190])+post([102,163],[102,190]),front:bells(J.w,90)}),
+ tips:['Lie along the bench with your feet flat. Hold one end of the dumbbell with both hands.','Lower until your upper arms are near your ears. Feel the stretch down your sides.','Ribs lifting and your lower back arching. Shorten the range.']},
+'Bent-over rear raise':{v:'f',at:['Hang below your chest','Raise out wide'],track:'w',
+ p:[{c:[100,96,112],a:[20,125,12,150],l:[13,150,13,184]},{c:[100,96,112],a:[46,103,73,99],l:[13,150,13,184]}],
+ draw:J=>{J.head=[J.c,90];const q=person(J);return floor()+q.body+q.arm+dot(J.head,14.5,'mv-edge mv-fill')+dot(J.head,12.5,'mv-near mv-fill')+bell(J.w)+bell(J.w2)},
+ tips:['Hinge until your chest is close to parallel with the floor. Let the dumbbells hang.','Lead with your elbows and stop at shoulder height. Lower for two seconds.','Standing up as you lift, or using weights that need a swing.']}
+});
+// The side plank lies along the floor, so its figure is drawn directly.
+function sidePlank(t){
+ const feet=[196,246],sh=[56,mix(216,192,t)],hip=[112,mix(242,213,t)],elbow=[56,246];
+ const head=[34,mix(204,181,t)],top=[58,mix(160,136,t)];
+ return floor(253)+path([sh,elbow],'mv-far',11.5)+path([elbow,[30,247]],'mv-far',9)+path([between(sh,head,.4),head],'mv-near',9)+dot(head,12,'mv-near mv-fill')+
+  path([sh,hip],'mv-near',23)+path([hip,feet],'mv-near',16)+path([feet,at(feet,2,-14)],'mv-near',7.5)+path([sh,top],'mv-edge',15)+path([sh,top],'mv-near',11)
+}
 
 const partOf=(name,n=0)=>{const m=moves[name];return m?.parts?m.parts[n]:m};
 // The dashed arrow follows the real path of the hand, hip or knee into each position.

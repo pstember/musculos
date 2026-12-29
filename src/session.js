@@ -17,11 +17,11 @@ const phone=matchMedia('(max-width: 960px)');
 function prepLabel(e){
  if(e.type==='swim')return '5 min warm-up';
  if(e.name==='Long run')return '5–10 min warm-up';
- if(practice[e.name])return 'Warm-up set';
+ if(practice[e.name]||practice[e.planned])return 'Warm-up set';
  return '';
 }
 function prepText(e){
- return practice[e.name] || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
+ return practice[e.name] || (e.planned&&'Start with a light set to rehearse the movement.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
 }
 function targetLine(e){
  if(e.type==='lift')return dose(e)+' · '+e.sec+'s rest';
@@ -31,7 +31,7 @@ function targetLine(e){
 }
 function finishedPrep(k=i){return mem.prefs['warm-'+key(k)]===true}
 function list(){
- const es=days[d].ex, n=es.filter((_,k)=>done(k)).length;
+ const es=exercises(), n=es.filter((_,k)=>done(k)).length;
  const warm=days[d].warm;
  const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/es.length}%"></span></div><span class="counter">${n} / ${es.length} done</span></div>`;
  const intro=warm?`<button class="warmband" id="warm" aria-label="Start ${warm}-minute warm-up">${ic('bolt')}<b>Warm-up</b><span>${warm} min</span><span class="warmstart">${ic('play')} Start</span></button>`:'';
@@ -74,6 +74,7 @@ function checkPrep(){
 function markSet(n){
  const a=mem.marks[key()]||[];
  a[n]=!a[n];mem.marks[key()]=a;
+ if(a[n]){carryLoad(n);learnStart()}
  persist();renderSets();plan();drawQuick();
  if(done(i))notify(current().name+' complete');
 }

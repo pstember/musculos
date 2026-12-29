@@ -7,8 +7,12 @@ Three strength sessions, four runs, two 30-minute swims and a Sunday rest day. T
 ## Using the workout
 
 - In Safari, choose the week and day. Tap an exercise to see how the movement looks, how to do it well, the muscles involved and the set checklist. **Play movement** animates the drawing. Tap **Plan** to jump back to the full session.
-- Amber labels identify warm-ups. Check them separately. **Set + rest** logs a working set and starts its rest timer. The play button starts a timer on its own.
-- Start **Session** for an independent gym clock. Pause it before cardio. Keep the page in the foreground for timer sounds. Reloading stops timers.
+- Amber labels identify warm-ups. Check them separately. **Set + rest** ticks a working set and starts its rest timer. The play button starts a timer on its own.
+- Start **Session** for an independent gym clock. Pause it before cardio. Keep the page in the foreground for timer sounds. Timers keep counting if the page reloads.
+- Type your weight and reps next to each set. Last time’s results show in grey. From week 2, a suggestion tells you whether to add weight.
+- Tap **Swap** when a machine is taken. The swap applies to that session only and keeps its own results.
+- Your first ticked set on its own weekday sets the programme start. After that, the app opens on today’s session. Change the date in **Guide**.
+- **Logbook → Progress** charts pull-ups and lateral raises across the three weeks.
 - Results stay in local browser storage on this device. Use **Logbook → Export all weeks** for a CSV backup before changing browsers or websites. Nothing you log is sent to GitHub.
 - In Safari, use **Share → Add to Home Screen** for quick access. For a reliable offline reference on iPhone, open the PDF and choose **Share → Save to Files**.
 
@@ -52,6 +56,7 @@ GitHub Pages serves the root of the `gh-pages` branch. After building and testin
 | Getting started | [Build and run](#getting-started) | Developers |
 | Workout data and progression | [src/data.js](src/data.js) | Coaches and developers |
 | Movement drawings and technique tips | [src/moves.js](src/moves.js) | Coaches and developers |
+| Swaps, set results, suggestions and charts | [src/progress.js](src/progress.js) | Coaches and developers |
 | Session layout, maps and timers | [src/](src/) | Developers |
 | Phone PDF with muscle maps | [workout.pdf](public/workout.pdf) | Athletes |
 | V-taper plan without maps | [Eight-page programme](docs/programmes/three-week-v-taper-and-running.pdf) | Athletes |

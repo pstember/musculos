@@ -23,5 +23,6 @@ Don't write one for routine implementation choices that the code itself already 
 | # | Decision | Status |
 |---|---|---|
 | 001 | [Adopt a numbered decision log](decisions/001-adopt-decision-log.md) | Accepted |
+| 002 | [Keep set results in flat keys, separate per swap](decisions/002-flat-set-results.md) | Accepted |
 
 <!-- TODO: keep this table current as decisions are added. -->

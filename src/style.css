@@ -174,19 +174,19 @@ body{padding-top:var(--pad-top)}
 .stills figcaption{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:570;line-height:1.35;color:var(--sub);min-height:2.7em;margin-top:6px}
 .stills figcaption b{color:var(--lime);margin-right:5px}
 #reel{display:flex;justify-content:center;margin-top:8px}#reel svg{height:100%;max-height:none}
-#movement svg:not(.icon) :is(path,circle,rect){fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round}
-#movement svg:not(.icon) path.mv-near{stroke:var(--body-near)}#movement svg:not(.icon) path.mv-far{stroke:var(--body-far)}
-#movement svg:not(.icon) path.mv-edge{stroke:#171a1d}
-#movement svg:not(.icon) .mv-near.mv-fill{fill:var(--body-near)}#movement svg:not(.icon) .mv-far.mv-fill{fill:var(--body-far)}
-#movement svg:not(.icon) .mv-edge.mv-fill{fill:#171a1d}
-#movement svg:not(.icon) path.mv-line{stroke:var(--gear)}#movement svg:not(.icon) circle.mv-gear{fill:var(--gear)}
-#movement svg:not(.icon) circle.mv-hole{fill:var(--gear-soft)}
-#movement svg:not(.icon) path.mv-pad{stroke:var(--gear-soft)}#movement svg:not(.icon) :is(circle.mv-pad,rect.mv-seat){fill:var(--gear-soft)}
-#movement svg:not(.icon) path.mv-cable{stroke:var(--gear)}
-#movement svg:not(.icon) circle.mv-plate{fill:color-mix(in srgb,var(--gear) 16%,transparent);stroke:var(--gear);stroke-width:3.5}
-#movement svg:not(.icon) path.mv-floor{stroke:var(--gear-soft)}#movement svg:not(.icon) path.mv-water{fill:var(--water)}
-#movement svg:not(.icon) path.mv-trail{stroke:var(--mark);stroke-dasharray:1 6}#movement svg:not(.icon) path.mv-tip{stroke:var(--mark)}
-#movement svg:not(.icon) circle.mv-spot{fill:color-mix(in srgb,var(--mark) 45%,transparent)}
+:is(#movement,.mini) svg:not(.icon) :is(path,circle,rect){fill:none;stroke:none;stroke-linecap:round;stroke-linejoin:round}
+:is(#movement,.mini) svg:not(.icon) path.mv-near{stroke:var(--body-near)}:is(#movement,.mini) svg:not(.icon) path.mv-far{stroke:var(--body-far)}
+:is(#movement,.mini) svg:not(.icon) path.mv-edge{stroke:#171a1d}
+:is(#movement,.mini) svg:not(.icon) .mv-near.mv-fill{fill:var(--body-near)}:is(#movement,.mini) svg:not(.icon) .mv-far.mv-fill{fill:var(--body-far)}
+:is(#movement,.mini) svg:not(.icon) .mv-edge.mv-fill{fill:#171a1d}
+:is(#movement,.mini) svg:not(.icon) path.mv-line{stroke:var(--gear)}:is(#movement,.mini) svg:not(.icon) circle.mv-gear{fill:var(--gear)}
+:is(#movement,.mini) svg:not(.icon) circle.mv-hole{fill:var(--gear-soft)}
+:is(#movement,.mini) svg:not(.icon) path.mv-pad{stroke:var(--gear-soft)}:is(#movement,.mini) svg:not(.icon) :is(circle.mv-pad,rect.mv-seat){fill:var(--gear-soft)}
+:is(#movement,.mini) svg:not(.icon) path.mv-cable{stroke:var(--gear)}
+:is(#movement,.mini) svg:not(.icon) circle.mv-plate{fill:color-mix(in srgb,var(--gear) 16%,transparent);stroke:var(--gear);stroke-width:3.5}
+:is(#movement,.mini) svg:not(.icon) path.mv-floor{stroke:var(--gear-soft)}:is(#movement,.mini) svg:not(.icon) path.mv-water{fill:var(--water)}
+:is(#movement,.mini) svg:not(.icon) path.mv-trail{stroke:var(--mark);stroke-dasharray:1 6}:is(#movement,.mini) svg:not(.icon) path.mv-tip{stroke:var(--mark)}
+:is(#movement,.mini) svg:not(.icon) circle.mv-spot{fill:color-mix(in srgb,var(--mark) 45%,transparent)}
 :root{--mark:#c3f956}
 #form{grid-area:form;margin:0;padding:18px 22px;border-top:1px solid var(--line);display:grid;gap:14px;align-content:center}
 #form dt{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:680;color:var(--lime)}
@@ -197,6 +197,42 @@ body{padding-top:var(--pad-top)}
  #timer{position:sticky;bottom:0;z-index:2}
  #figures svg{height:225px}
 }
+
+/* Per-set results, swaps and progress */
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:15px 0 18px}
+#exercise .titlebar h2{margin:0;min-width:0}
+#swap{flex:none;padding:0 11px;font-size:13px;gap:6px;min-height:44px}#swap .icon{width:16px;height:16px}
+.setlist{display:grid;gap:7px}
+.setline{display:flex;gap:8px;align-items:center}
+.setline .set{flex:0 0 52px}
+.cell{flex:1;min-width:0;position:relative;display:block}
+.cell input{margin:0;padding:0 46px 0 12px;height:46px;font-weight:650;font-variant-numeric:tabular-nums}
+.cell input::placeholder{color:var(--muted);opacity:.75;font-weight:430}
+.cell input[aria-invalid=true]{border-color:var(--prep)}
+.cell span{position:absolute;right:11px;top:0;line-height:46px;font-size:12.5px;color:var(--muted);pointer-events:none}
+.cell:has(+.cell) input{padding-right:58px}
+.fixed{flex:1;font-size:14px;color:var(--sub)}
+.past{background:var(--inset);border-radius:11px;padding:11px 13px;margin-bottom:10px;font-size:13.5px;line-height:1.5;color:var(--sub)}
+.past b{color:var(--fg);font-weight:660}.past .tipline{margin-top:4px}
+.past .tipline.up{color:var(--lime);font-weight:570}
+#useLoad{margin-top:9px;min-height:44px;font-size:13.5px}
+nav button.today:not([aria-current=true]){box-shadow:inset 0 0 0 1.5px var(--lime);color:var(--fg)}
+nav button.today[aria-current=true]{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.swaps{display:grid;gap:8px;margin-top:12px}
+.swapcard{border:1px solid var(--line);border-radius:13px;padding:8px 13px 8px 8px;gap:12px;text-align:left;justify-content:flex-start}
+.swapcard>span{flex:1;min-width:0}.swapcard small{display:block;font-weight:460;color:var(--muted);margin-top:3px;font-size:13px}
+.swapcard[aria-pressed=true]{border-color:var(--lime)}.swapcard>.icon{color:var(--lime)}
+.mini{width:76px;flex:none;background:#171a1d;border-radius:9px;padding:3px}.mini svg{width:70px;height:70px;overflow:hidden}
+.logged{display:block;margin-top:6px;font-weight:460;font-size:13px;color:var(--muted)}
+#modalbody .trackcard{border-top:1px solid var(--line);padding:14px 0 6px}#modalbody .trackcard:first-child{border:0;padding-top:0}
+#modalbody .trackcard h3{margin:0}.trackcard p{margin:4px 0 10px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#modalbody .mini-chart{width:100%;max-width:none}.mini-chart figcaption{text-align:left;text-transform:none;letter-spacing:0;font-size:12.5px;margin:0;color:var(--sub)}
+#modalbody .mini-chart svg{width:100%;height:auto;overflow:visible}
+.mini-chart path{fill:none}.mini-chart path.axis{stroke:var(--line);stroke-width:1}
+.mini-chart path.trend{stroke:var(--mark);stroke-width:2.5;stroke-linecap:round}
+.mini-chart circle{fill:var(--mark);stroke:var(--box);stroke-width:2}
+.mini-chart text{fill:var(--muted);font-size:13px;text-anchor:middle}.mini-chart text.val{fill:var(--fg);font-size:16px;font-weight:660}
 
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
@@ -241,7 +277,7 @@ body{padding-top:var(--pad-top)}
  .item .tally{font-size:13px}
  #work{display:flex;flex-direction:column;min-height:0;overflow:visible;border-radius:16px}
  #exercise{display:contents}
- #exercise h2{order:1;font-size:24px;margin:16px 16px 11px}
+ .titlebar{order:1;margin:10px 16px 6px}#exercise h2{font-size:24px}
  .metrics{order:2;margin:0 16px;padding:10px 0 12px;border-bottom:0}
  .metric{flex-direction:row;align-items:center;gap:8px;justify-content:center;padding:0}
  .metric strong{font-size:23px}.small{font-size:11px}
@@ -250,7 +286,7 @@ body{padding-top:var(--pad-top)}
  #movement .link{min-height:44px;font-size:14px;padding:0 4px}
  #movement .zones button{min-height:44px}
  .stills{gap:8px;margin-top:0}
- #form{order:5;border:0;padding:4px 16px 16px}
+ #form{order:6;border:0;padding:4px 16px 16px}
  #form dd{font-size:15px}#form dt{font-size:14px}
  #bodymap{order:8;border:0;border-top:1px solid var(--line);padding:12px 16px 14px}
  #bodymap .map-title{position:absolute;top:7px;right:8px;z-index:1}
@@ -259,10 +295,10 @@ body{padding-top:var(--pad-top)}
  #figures{margin:0 0 12px;gap:4%}#figures figure{width:41%}
  #figures svg{height:clamp(175px,25svh,253px)}
  figcaption{margin-top:4px;font-size:10px}#legend{gap:4px}.key{font-size:12.5px;grid-template-columns:8px 73px 1fr;gap:7px}
- .sets{order:7;padding:0 16px 18px}.setinfo{margin:0 0 3px}.setinfo .link{min-height:44px;font-size:14px}
+ .sets{order:4;padding:6px 16px 16px;border-bottom:1px solid var(--line)}.setinfo{margin:0 0 3px}.setinfo .link{min-height:44px;font-size:14px}
  .set{min-height:48px}.setrow{gap:9px}
- .cue{order:4;font-size:15px;margin:14px 16px 12px}
- .prepbox{order:6;margin:0 14px 10px;width:calc(100% - 28px);font-size:14px}
+ .cue{order:5;font-size:15px;margin:14px 16px 12px}
+ .prepbox{order:4;margin:12px 14px 0;width:calc(100% - 28px);font-size:14px}
  .prepbox small{font-size:13.5px}
  #tip{font-size:14px;align-items:start;padding:18px 4px;gap:9px}
  footer{margin:0 0 calc(var(--dock-size) + 20px);gap:8px;font-size:12px}
@@ -370,8 +406,8 @@ body{padding-top:var(--pad-top)}
  #bodymap{background:radial-gradient(ellipse at center,#fdfefd,#eef2f2)}
  #bodymap:before{background-image:linear-gradient(#0a36350a 1px,transparent 1px),linear-gradient(90deg,#0a36350a 1px,transparent 1px)}
  :root{--body-near:#7d8d96;--body-far:#bac5ca;--gear:#25343a;--gear-soft:#cbd5d4;--water:#8cc4e866;--mark:#3e8a12}
- #movement{background:#f8faf9}
- #movement svg:not(.icon) path.mv-edge{stroke:#f8faf9}#movement svg:not(.icon) .mv-edge.mv-fill{fill:#f8faf9}
+ #movement,.mini{background:#f8faf9}
+ :is(#movement,.mini) svg:not(.icon) path.mv-edge{stroke:#f8faf9}:is(#movement,.mini) svg:not(.icon) .mv-edge.mv-fill{fill:#f8faf9}
  figure path{fill:#b3bdc2;stroke:#ecf0f1}
  figure path.outline{fill:#f4f6f6;stroke:#9aa8b1}
  figure path[data-m=head],figure path[data-m=hair]{fill:#b4c1c7}

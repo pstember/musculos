@@ -264,6 +264,9 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 #warmup .after{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
 .cue b{color:var(--fg);font-weight:640}
 
+.metrics.four .metric{padding-left:4%}.metrics.four .metric:first-child{padding:0}
+.metrics.four strong{font-size:25px}
+
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
  :root{--gutter:14px;--pad-bottom:env(safe-area-inset-bottom,0px);--dock-size:calc(119px + var(--pad-bottom))}
@@ -311,6 +314,8 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
  .metrics{order:2;margin:0 16px;padding:10px 0 12px;border-bottom:0}
  .metric{flex-direction:row;align-items:center;gap:8px;justify-content:center;padding:0}
  .metric strong{font-size:23px}.small{font-size:11px}
+ .metrics.four .metric,.metrics.four .metric:first-child{flex-direction:column;gap:3px;padding:0 2px}
+ .metrics.four .small{font-size:10px;letter-spacing:.05em;white-space:nowrap}.metrics.four strong{font-size:23px}
  #movement{order:3;border:0;border-block:1px solid var(--line);padding:4px 12px 10px}
  #movement .map-title{position:static;padding-left:4px}#movement .map-title span{display:inline}
  #movement .link{min-height:44px;font-size:14px;padding:0 4px}
@@ -515,12 +520,12 @@ function cardio(name,type,dose,cue,p,s,sec=0){
 const run=(name,dose,cue)=>cardio(name,'run',dose,cue,'glutes quads calves','hams abs obliques');
 const swim=(name,work)=>({...cardio(name,'swim','30 min',work===3?'Start with 5 easy minutes. Swim 5 rounds of 3 minutes easy and 1 minute rest. Finish with 5 easy minutes.':'Start with 5 easy minutes. Swim 4 rounds of 4 minutes relaxed and 1 minute rest. Finish with 5 easy minutes.','lats shoulders chest','triceps abs glutes'),work});
 const days=[
-{title:'Full body power',meta:['50–55 min','30 min swim'],warm:8,tip:'Warm up with the bar and a few light sets. Keep cleans crisp. Alternate pull-ups and presses, resting between each set. Stop lifting at 55 minutes.',ex:[
- lift('Hang power clean',4,'2',90,'Drive through the floor, extend your hips and catch the bar high. Keep effort at 6/10. Stop if speed or catch quality drops.','glutes quads hams traps','calves lumbar abs forearm',{fixed:true}),
- lift('Front squat',3,'5',120,'Brace your trunk, keep elbows high and push through your whole foot. Leave two good reps in reserve.','quads glutes','abs lumbar adductors'),
+{title:'Full body power',meta:['50–55 min','30 min swim'],warm:8,tip:'Warm up with the bar and a few light sets. Keep cleans crisp. Alternate pull-ups and presses, resting between each set. Aim to finish in 55 minutes, warm-up included. If time runs out, finish your set and skip the rest. The most important lifts come first.',ex:[
+ lift('Hang power clean',4,'2',90,'Drive through the floor, extend your hips and catch the bar high. Stop if speed or catch quality drops.','glutes quads hams traps','calves lumbar abs forearm',{fixed:true}),
+ lift('Front squat',3,'5',120,'Brace your trunk, keep elbows high and push through your whole foot.','quads glutes','abs lumbar adductors'),
  lift('Strict pull-up',3,'5–8',75,'Pull your elbows towards your ribs without swinging. Add load or assistance as needed. Alternate with incline presses.','lats','biceps forearm upper traps'),
  lift('Incline dumbbell press',3,'8–10',75,'Use a low incline and stack your wrists over your elbows. Alternate with strict pull-ups.','chest','shoulders triceps'),
- lift('Romanian deadlift',2,'6–8',90,'Push your hips back with soft knees. Keep the bar close and stop before your back rounds. Leave three reps in reserve.','hams glutes','lumbar forearm adductors'),
+ lift('Romanian deadlift',2,'6–8',90,'Push your hips back with soft knees. Keep the bar close and stop before your back rounds.','hams glutes','lumbar forearm adductors'),
  lift('Dumbbell lateral raise',3,'12–18',60,'Lead with your elbows to shoulder height. Control the descent and avoid shrugging. Focus on the side delts.','shoulders rear','traps'),
  swim('Easy swim',3)]},
 {title:'Core & carries',meta:['12–15 min','Usual run'],tip:'Run first. If this is a hard run, skip the carries and Wednesday’s kettlebell circuit. Keep the weights light enough to maintain posture.',ex:[
@@ -945,8 +950,8 @@ const swapsFor={
 // Exercises that only appear as a swap.
 const spare={
  'Kettlebell swing':{reps:'8',cue:'Hinge at your hips and snap them forward. Keep every rep fast. Stop the set if you slow down.',p:'glutes hams',s:'lumbar abs forearm'},
- 'Goblet squat':{cue:'Hold one dumbbell against your chest. Sit between your hips and push through your whole foot. Leave two good reps in reserve.',p:'quads glutes',s:'abs adductors upper'},
- 'Leg press':{cue:'Lower until your knees reach about 90°. Push through your whole foot. Leave two good reps in reserve.',p:'quads glutes',s:'adductors hams'},
+ 'Goblet squat':{cue:'Hold one dumbbell against your chest. Sit between your hips and push through your whole foot.',p:'quads glutes',s:'abs adductors upper'},
+ 'Leg press':{cue:'Lower until your knees reach about 90°. Push through your whole foot.',p:'quads glutes',s:'adductors hams'},
  'Push-up':{cue:'Keep a straight line from head to heels. Raise your hands on a bench to make it easier.',p:'chest',s:'triceps shoulders abs'},
  'Dumbbell Romanian deadlift':{cue:'Push your hips back with soft knees. Keep the dumbbells close to your legs and stop before your back rounds.',p:'hams glutes',s:'lumbar forearm adductors'},
  'Side plank':{reps:'20 sec',side:true,cue:'Hold a straight line from your head to your feet. Breathe steadily. Bend your knees to make it easier.',p:'obliques abs',s:'glutes shoulders'},
@@ -1074,6 +1079,19 @@ function carryLoad(z){
  if(!g||g.kind==='reps'||z===0||readSet(k,z).kg!==null)return;
  const before=readSet(k,z-1).kg;
  if(before!==null)writeSet(k,z,'kg',before)
+}
+
+// Effort. Big lifts get a share of the one-rep max (1RM): the weight you could lift for the planned reps
+// plus the reps left over (Epley), rounded to 5%. Nobody tests a 1RM on small or bodyweight moves, so those show reps left.
+const byMax=['Front squat','Leg press','Incline dumbbell press','Romanian deadlift','Dumbbell Romanian deadlift','Chest-supported row','One-arm dumbbell row','Seated dumbbell press','Standing dumbbell press','Neutral-grip pulldown','Machine chest press','Seated cable row'];
+const spareReps=(e,week=w)=>week===0||/Romanian/.test(e.name)?3:2;
+function effort(e,week=w){
+ if(e.name==='Hang power clean')return {pct:70,line:'Use about 70% of your 1RM. Every rep should be fast.'};
+ if(!gauge[e.name]||gauge[e.name].kind==='load'||e.name==='Kettlebell swing')return null;
+ const left=spareReps(e,week),word=left===3?'three':'two';
+ if(!byMax.includes(e.name))return {left,line:`Finish each set with ${word} good reps left.`};
+ const reps=e.reps.split('–').map(Number),mid=(reps[0]+reps.at(-1))/2,pct=Math.round(100/(1+(mid+left)/30)/5)*5;
+ return {pct,left,line:`Use about ${pct}% of your 1RM. You should finish each set with ${word} good reps left.`}
 }
 
 // Rest as a sentence for the exercise description.
@@ -1216,7 +1234,7 @@ const changes={0:{
  0:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip+' Your first session is tomorrow, so pack your gear tonight.'},
  6:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip},
  1:{...days[0],steps:warmSteps[0],meta:['50–55 min','Optional swim'],
-  tip:'Moved from Monday. No run today. Alternate pull-ups and presses, resting between each set. Stop lifting at 55 minutes. Swim only if you still feel fresh.',
+  tip:'Moved from Monday. No run today. Alternate pull-ups and presses, resting between each set. Aim to finish in 55 minutes, warm-up included. If time runs out, finish your set and skip the rest. The most important lifts come first. Swim only if you still feel fresh.',
   ex:days[0].ex.map(e=>e.type==='swim'?{...e,optional:true}:e)},
  2:{title:'Upper body & core',meta:['40–50 min','Short easy run'],warm:5,steps:warmSteps[2],
   tip:'Last gym day this week. The kettlebell circuit is out because your legs worked hard yesterday. Lift first, then run short and very easy.',
@@ -1446,12 +1464,12 @@ function renderSets(){
 function metric(label,v){return `<div class="metric"><span class="small">${label}</span><strong>${v}</strong></div>`}
 function renderExercise(){
  const e=current(),n=dayAt(w,d).ex.length;
- const metrics=['lift','hold'].includes(e.type)?metric('Sets',count(e))+metric(e.side?'Each side':'Reps',e.reps)+(e.type==='lift'?metric('Rest',e.sec+'s'):''):
+ const metrics=['lift','hold'].includes(e.type)?metric('Sets',count(e))+metric(e.side?'Each side':'Reps',e.reps)+(effort(e)?.pct?metric('% of 1RM',effort(e).pct+'%'):effort(e)?metric('Reps left',effort(e).left):'')+(e.type==='lift'?metric('Rest',e.sec+'s'):''):
  e.type==='emom'?metric('Rounds',w?4:3)+metric('Minutes',w?8:6):
  e.type==='swim'?metric('Duration','30 min')+metric('Rounds',e.work===3?5:4):
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
- <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(w,d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
+ <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(w,d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics ${effort(e)?'four':''}">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${effort(e)?` <b>${effort(e).line}</b>`:''}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
  if($('swap'))$('swap').onclick=openSwap;
  movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
@@ -1525,6 +1543,7 @@ $('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
  '<h3>Machine taken?</h3><p>Tap Swap next to the exercise name. The swap applies to that day only and keeps its own results.</p>'+
+ '<h3>How heavy?</h3><p>1RM is the most you could lift once. Most people do not know theirs, so go by the reps left. If you could do more than the reps shown as left, add weight. If you could do fewer, take some off. The percentages are estimates.</p>'+
  '<h3>When to add weight</h3><p>From week 2, each exercise shows your last results and a suggestion. Reach the top of the rep range in every set, then add the smallest step. Ignore it if you are tired or your technique slips.</p>'+
  '<h3>Track your V-taper</h3><p>Open Logbook, then Progress. Compare strict pull-up reps and lateral raises at the same weight. Check whether the same circuit feels easier. Visible changes often take longer than three weeks.</p>'+
  '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its movement, tips and muscle map. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Type your weight and reps next to each set. Ticking a set repeats the weight of the set before it. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+
@@ -1562,7 +1581,7 @@ function prepText(e){
  return practice[e.name] || (e.planned&&'One light set of 5–8 reps, at about half your effort.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
 }
 function targetLine(e){
- if(e.type==='lift')return dose(e)+' · '+e.sec+'s rest';
+ if(e.type==='lift')return dose(e)+(effort(e)?.pct?' · '+effort(e).pct+'%':'')+' · '+e.sec+(e.side&&effort(e)?.pct?'s':'s rest');
  if(e.type==='swim')return '30 min · '+(e.work===3?'5 × 3 min':'4 × 4 min');
  if(e.type==='emom')return dose(e)+' · 8 swings / 25 m carry';
  return dose(e);

@@ -24,7 +24,7 @@ function prepText(e){
  return practice[e.name] || (e.planned&&'One light set of 5–8 reps, at about half your effort.') || (e.type==='swim'?'The timer starts with five easy minutes in the pool.':'Start the first 5–10 minutes at a slower pace. Count these towards your run.');
 }
 function targetLine(e){
- if(e.type==='lift')return dose(e)+' · '+e.sec+'s rest';
+ if(e.type==='lift')return dose(e)+(effort(e)?.pct?' · '+effort(e).pct+'%':'')+' · '+e.sec+(e.side&&effort(e)?.pct?'s':'s rest');
  if(e.type==='swim')return '30 min · '+(e.work===3?'5 × 3 min':'4 × 4 min');
  if(e.type==='emom')return dose(e)+' · 8 swings / 25 m carry';
  return dose(e);

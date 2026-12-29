@@ -49,6 +49,9 @@ async function verify(browser) {
   assert.match(await read('.cue'),/Rest 90 seconds after each set/);
   assert.deepEqual(await p.evaluate(() => [exAt(0,0,1),exAt(0,1,1),exAt(0,4,0),exAt(0,2,4)].map(restLine)),['Rest 2 minutes after each set.','Rest 45 seconds once both sides are done.','','']);
   assert.deepEqual(await p.evaluate(() => days.map(day => !!day.warm===!!day.steps)),Array(7).fill(true));
+  assert.match(await read('.cue'),/about 70% of your 1RM/);
+  assert.deepEqual(await p.evaluate(() => [[0,0,1],[1,0,1],[0,0,2],[1,0,2],[0,0,3],[1,0,4],[0,2,0],[1,0,5]].map(([wk,dy,k]) => { const x = effort(exAt(wk,dy,k),wk); return x.pct || x.left; })),[80,80,3,2,70,75,70,2]);
+  assert.deepEqual(await p.evaluate(() => [exAt(0,1,1),exAt(0,1,3),exAt(0,4,0),exAt(0,0,6)].map(e => effort(e))),[null,null,null,null]);
   await tap('#warm');
   await jump(10);
   assert.equal(await clock(),'07:50');

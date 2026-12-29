@@ -16,7 +16,7 @@ const changes={0:{
  0:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip+' Your first session is tomorrow, so pack your gear tonight.'},
  6:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip},
  1:{...days[0],steps:warmSteps[0],meta:['50–55 min','Optional swim'],
-  tip:'Moved from Monday. No run today. Alternate pull-ups and presses, resting between each set. Stop lifting at 55 minutes. Swim only if you still feel fresh.',
+  tip:'Moved from Monday. No run today. Alternate pull-ups and presses, resting between each set. Aim to finish in 55 minutes, warm-up included. If time runs out, finish your set and skip the rest. The most important lifts come first. Swim only if you still feel fresh.',
   ex:days[0].ex.map(e=>e.type==='swim'?{...e,optional:true}:e)},
  2:{title:'Upper body & core',meta:['40–50 min','Short easy run'],warm:5,steps:warmSteps[2],
   tip:'Last gym day this week. The kettlebell circuit is out because your legs worked hard yesterday. Lift first, then run short and very easy.',

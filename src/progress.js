@@ -23,8 +23,8 @@ const swapsFor={
 // Exercises that only appear as a swap.
 const spare={
  'Kettlebell swing':{reps:'8',cue:'Hinge at your hips and snap them forward. Keep every rep fast. Stop the set if you slow down.',p:'glutes hams',s:'lumbar abs forearm'},
- 'Goblet squat':{cue:'Hold one dumbbell against your chest. Sit between your hips and push through your whole foot. Leave two good reps in reserve.',p:'quads glutes',s:'abs adductors upper'},
- 'Leg press':{cue:'Lower until your knees reach about 90°. Push through your whole foot. Leave two good reps in reserve.',p:'quads glutes',s:'adductors hams'},
+ 'Goblet squat':{cue:'Hold one dumbbell against your chest. Sit between your hips and push through your whole foot.',p:'quads glutes',s:'abs adductors upper'},
+ 'Leg press':{cue:'Lower until your knees reach about 90°. Push through your whole foot.',p:'quads glutes',s:'adductors hams'},
  'Push-up':{cue:'Keep a straight line from head to heels. Raise your hands on a bench to make it easier.',p:'chest',s:'triceps shoulders abs'},
  'Dumbbell Romanian deadlift':{cue:'Push your hips back with soft knees. Keep the dumbbells close to your legs and stop before your back rounds.',p:'hams glutes',s:'lumbar forearm adductors'},
  'Side plank':{reps:'20 sec',side:true,cue:'Hold a straight line from your head to your feet. Breathe steadily. Bend your knees to make it easier.',p:'obliques abs',s:'glutes shoulders'},
@@ -152,6 +152,19 @@ function carryLoad(z){
  if(!g||g.kind==='reps'||z===0||readSet(k,z).kg!==null)return;
  const before=readSet(k,z-1).kg;
  if(before!==null)writeSet(k,z,'kg',before)
+}
+
+// Effort. Big lifts get a share of the one-rep max (1RM): the weight you could lift for the planned reps
+// plus the reps left over (Epley), rounded to 5%. Nobody tests a 1RM on small or bodyweight moves, so those show reps left.
+const byMax=['Front squat','Leg press','Incline dumbbell press','Romanian deadlift','Dumbbell Romanian deadlift','Chest-supported row','One-arm dumbbell row','Seated dumbbell press','Standing dumbbell press','Neutral-grip pulldown','Machine chest press','Seated cable row'];
+const spareReps=(e,week=w)=>week===0||/Romanian/.test(e.name)?3:2;
+function effort(e,week=w){
+ if(e.name==='Hang power clean')return {pct:70,line:'Use about 70% of your 1RM. Every rep should be fast.'};
+ if(!gauge[e.name]||gauge[e.name].kind==='load'||e.name==='Kettlebell swing')return null;
+ const left=spareReps(e,week),word=left===3?'three':'two';
+ if(!byMax.includes(e.name))return {left,line:`Finish each set with ${word} good reps left.`};
+ const reps=e.reps.split('–').map(Number),mid=(reps[0]+reps.at(-1))/2,pct=Math.round(100/(1+(mid+left)/30)/5)*5;
+ return {pct,left,line:`Use about ${pct}% of your 1RM. You should finish each set with ${word} good reps left.`}
 }
 
 // Rest as a sentence for the exercise description.

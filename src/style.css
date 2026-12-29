@@ -251,6 +251,9 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 #warmup .after{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
 .cue b{color:var(--fg);font-weight:640}
 
+.metrics.four .metric{padding-left:4%}.metrics.four .metric:first-child{padding:0}
+.metrics.four strong{font-size:25px}
+
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
  :root{--gutter:14px;--pad-bottom:env(safe-area-inset-bottom,0px);--dock-size:calc(119px + var(--pad-bottom))}
@@ -298,6 +301,8 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
  .metrics{order:2;margin:0 16px;padding:10px 0 12px;border-bottom:0}
  .metric{flex-direction:row;align-items:center;gap:8px;justify-content:center;padding:0}
  .metric strong{font-size:23px}.small{font-size:11px}
+ .metrics.four .metric,.metrics.four .metric:first-child{flex-direction:column;gap:3px;padding:0 2px}
+ .metrics.four .small{font-size:10px;letter-spacing:.05em;white-space:nowrap}.metrics.four strong{font-size:23px}
  #movement{order:3;border:0;border-block:1px solid var(--line);padding:4px 12px 10px}
  #movement .map-title{position:static;padding-left:4px}#movement .map-title span{display:inline}
  #movement .link{min-height:44px;font-size:14px;padding:0 4px}

@@ -12,12 +12,12 @@ function cardio(name,type,dose,cue,p,s,sec=0){
 const run=(name,dose,cue)=>cardio(name,'run',dose,cue,'glutes quads calves','hams abs obliques');
 const swim=(name,work)=>({...cardio(name,'swim','30 min',work===3?'Start with 5 easy minutes. Swim 5 rounds of 3 minutes easy and 1 minute rest. Finish with 5 easy minutes.':'Start with 5 easy minutes. Swim 4 rounds of 4 minutes relaxed and 1 minute rest. Finish with 5 easy minutes.','lats shoulders chest','triceps abs glutes'),work});
 const days=[
-{title:'Full body power',meta:['50–55 min','30 min swim'],warm:8,tip:'Warm up with the bar and a few light sets. Keep cleans crisp. Alternate pull-ups and presses, resting between each set. Stop lifting at 55 minutes.',ex:[
- lift('Hang power clean',4,'2',90,'Drive through the floor, extend your hips and catch the bar high. Keep effort at 6/10. Stop if speed or catch quality drops.','glutes quads hams traps','calves lumbar abs forearm',{fixed:true}),
- lift('Front squat',3,'5',120,'Brace your trunk, keep elbows high and push through your whole foot. Leave two good reps in reserve.','quads glutes','abs lumbar adductors'),
+{title:'Full body power',meta:['50–55 min','30 min swim'],warm:8,tip:'Warm up with the bar and a few light sets. Keep cleans crisp. Alternate pull-ups and presses, resting between each set. Aim to finish in 55 minutes, warm-up included. If time runs out, finish your set and skip the rest. The most important lifts come first.',ex:[
+ lift('Hang power clean',4,'2',90,'Drive through the floor, extend your hips and catch the bar high. Stop if speed or catch quality drops.','glutes quads hams traps','calves lumbar abs forearm',{fixed:true}),
+ lift('Front squat',3,'5',120,'Brace your trunk, keep elbows high and push through your whole foot.','quads glutes','abs lumbar adductors'),
  lift('Strict pull-up',3,'5–8',75,'Pull your elbows towards your ribs without swinging. Add load or assistance as needed. Alternate with incline presses.','lats','biceps forearm upper traps'),
  lift('Incline dumbbell press',3,'8–10',75,'Use a low incline and stack your wrists over your elbows. Alternate with strict pull-ups.','chest','shoulders triceps'),
- lift('Romanian deadlift',2,'6–8',90,'Push your hips back with soft knees. Keep the bar close and stop before your back rounds. Leave three reps in reserve.','hams glutes','lumbar forearm adductors'),
+ lift('Romanian deadlift',2,'6–8',90,'Push your hips back with soft knees. Keep the bar close and stop before your back rounds.','hams glutes','lumbar forearm adductors'),
  lift('Dumbbell lateral raise',3,'12–18',60,'Lead with your elbows to shoulder height. Control the descent and avoid shrugging. Focus on the side delts.','shoulders rear','traps'),
  swim('Easy swim',3)]},
 {title:'Core & carries',meta:['12–15 min','Usual run'],tip:'Run first. If this is a hard run, skip the carries and Wednesday’s kettlebell circuit. Keep the weights light enough to maintain posture.',ex:[

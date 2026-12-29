@@ -130,12 +130,12 @@ function renderSets(){
 function metric(label,v){return `<div class="metric"><span class="small">${label}</span><strong>${v}</strong></div>`}
 function renderExercise(){
  const e=current(),n=dayAt(w,d).ex.length;
- const metrics=['lift','hold'].includes(e.type)?metric('Sets',count(e))+metric(e.side?'Each side':'Reps',e.reps)+(e.type==='lift'?metric('Rest',e.sec+'s'):''):
+ const metrics=['lift','hold'].includes(e.type)?metric('Sets',count(e))+metric(e.side?'Each side':'Reps',e.reps)+(effort(e)?.pct?metric('% of 1RM',effort(e).pct+'%'):effort(e)?metric('Reps left',effort(e).left):'')+(e.type==='lift'?metric('Rest',e.sec+'s'):''):
  e.type==='emom'?metric('Rounds',w?4:3)+metric('Minutes',w?8:6):
  e.type==='swim'?metric('Duration','30 min')+metric('Rounds',e.work===3?5:4):
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
- <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(w,d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
+ <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(w,d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics ${effort(e)?'four':''}">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}${effort(e)?` <b>${effort(e).line}</b>`:''}${restLine(e)?` <b>${restLine(e)}</b>`:''}</p><div id="sets" class="sets"></div>`;
  if($('swap'))$('swap').onclick=openSwap;
  movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
@@ -209,6 +209,7 @@ $('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
  '<h3>Machine taken?</h3><p>Tap Swap next to the exercise name. The swap applies to that day only and keeps its own results.</p>'+
+ '<h3>How heavy?</h3><p>1RM is the most you could lift once. Most people do not know theirs, so go by the reps left. If you could do more than the reps shown as left, add weight. If you could do fewer, take some off. The percentages are estimates.</p>'+
  '<h3>When to add weight</h3><p>From week 2, each exercise shows your last results and a suggestion. Reach the top of the rep range in every set, then add the smallest step. Ignore it if you are tired or your technique slips.</p>'+
  '<h3>Track your V-taper</h3><p>Open Logbook, then Progress. Compare strict pull-up reps and lateral raises at the same weight. Check whether the same circuit feels easier. Visible changes often take longer than three weeks.</p>'+
  '<h3>Using the timers</h3><p>Start the session clock to track gym time independently of rests. Pause it before cardio. It stops at 55 minutes. Tap an exercise for its movement, tips and muscle map. Use the bottom controls to move between exercises or tap Plan to return to the whole day. Set + rest ticks a working set and starts your rest. Tick amber warm-up sets separately. Use the play button for a timer alone. Type your weight and reps next to each set. Ticking a set repeats the weight of the set before it. Tap a rest time to customise it.</p><p>Keep this page open in the foreground for reliable sound and timing. The device may suspend alerts when locked. Start a swim timer from a dry, safe spot outside the pool.</p>'+

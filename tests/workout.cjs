@@ -305,7 +305,58 @@ async function verify(browser) {
   assert(sheet2.includes('"Push-up"') && sheet2.includes('"Set 1: 15 reps"'));
   assert.equal((sheet2.match(/"Machine chest press"/g)||[]).length,3);
 
+  // Import restores an export exactly, merges by choice and refuses other files.
+  await tap('#close');
+  const load = async (name,text) => {
+    if (!await p.locator('#modal').evaluate(el => el.open)) await tap('#logbook');
+    await p.setInputFiles('#importFile',{name,mimeType:'text/csv',buffer:Buffer.from(text)});
+    await p.waitForFunction(() => ['Import log','Nothing to import'].includes($('modaltitle').textContent));
+  };
+  const log = () => p.evaluate(() => {
+    const tidy = o => Object.fromEntries(Object.entries(o).filter(([,v]) => Array.isArray(v) ? v.some(Boolean) : v).map(([k,v]) => [k,Array.isArray(v) ? Array.from(v,Boolean) : v]).sort());
+    const { start, ...prefs } = mem.prefs;
+    return { marks:tidy(mem.marks), notes:tidy(mem.notes), sets:tidy(mem.sets), prefs:tidy(prefs) };
+  });
+  await p.evaluate(() => {
+    Object.assign(mem.sets,{'0-0-2-0':'-10|8','0-0-2-1':'2.5|6','0-1-1-0':'24|','0-1-2~Side plank-0':''});
+    Object.assign(mem.notes,{'0-0-0':'=felt "good"; fast, clean','0-1-2~Side plank':'second slot'});
+    Object.assign(mem.marks,{'0-1-2~Side plank':[true,true],'0-0-6':[true]});
+    Object.assign(mem.prefs,{'swap-0-1-2':'Side plank','warm-0-0-0':true,'intro-0-0':true});
+    persist(); render();
+  });
+  const original = await log();
+  await tap('#logbook');
+  const saving = p.waitForEvent('download');
+  await tap('#export');
+  const backup = fs.readFileSync(await (await saving).path(),'utf8');
+  await p.evaluate(() => { mem.marks={}; mem.notes={}; mem.sets={}; mem.prefs={}; localStorage.clear(); saved=null; });
+  await tap('#close');
+  await load('log.csv',backup);
+  assert.match(await read('#modalbody'),/exercises with results/);
+  await tap('#importKeep');
+  assert.deepEqual(await log(),original);
+  await load('log.csv',backup.split('\r\n').map(row => row.replaceAll('","','";"')).join('\n'));
+  await tap('#importKeep');
+  assert.deepEqual(await log(),original);
+  await p.evaluate(() => { mem.sets['0-0-3-0']='30|5'; persist(); });
+  await load('log.csv',backup);
+  assert.match(await read('#modalbody'),/1 exercise already has different results/);
+  await tap('#importKeep');
+  assert.equal(await p.evaluate(() => mem.sets['0-0-3-0']),'30|5');
+  await load('log.csv',backup);
+  await tap('#importReplace');
+  assert.deepEqual(await log(),original);
+  await load('other.csv','Name,Age\r\nA,3');
+  assert.match(await read('#modalbody'),/not a log exported from this app/);
+  await tap('#close');
+  await load('odd.csv','Week,Day,Exercise,Result\r\n9,Monday,Front squat,x\r\n1,Monday,Front squat,"<img src=x onerror=alert(1)>"');
+  assert.match(await read('#modalbody'),/1 item could not be read/);
+  await tap(await p.locator('#importReplace').count() ? '#importReplace' : '#importKeep');
+  await tap('#logbook');
+  assert.equal(await p.locator('#modalbody img').count(),0);
+
   // Progress charts.
+  await p.evaluate(() => { mem.sets['0-0-2-1']=''; });
   await p.evaluate(() => [[0,'0|6'],[1,'0|8'],[2,'2.5|7']].forEach(([wk,v]) => mem.sets[wk+'-0-2-0']=v));
   await tap('[data-log-tab="progress"]');
   assert.match(await read('#progress'),/Up 2.5 kg since week 1, with 1 rep more/);
@@ -357,7 +408,7 @@ async function verify(browser) {
   await p.reload();
   assert.equal(await p.inputValue('[data-load="0"][data-part-of="kg"]'),'60');
   await p.evaluate(() => { mem.prefs.start=''; for (let k=0;k<4;k++) mem.sets['0-0-0-'+k]='102.5|2'; persist(); });
-  console.log('Passed set results, suggestions, swaps, charts, saved timers and today.');
+  console.log('Passed set results, suggestions, swaps, CSV import, charts, saved timers and today.');
   console.log('Passed movement drawings, tips, screen lock, sound recovery, focus and damaged storage.');
   console.log('Passed timers, system appearance, warm-ups, navigation, muscle maps, multi-tab storage and CSV.');
 

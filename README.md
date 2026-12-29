@@ -13,7 +13,7 @@ Three strength sessions, four runs, two 30-minute swims and a Sunday rest day. T
 - Tap **Swap** when a machine is taken. The swap applies to that session only and keeps its own results.
 - Your first ticked set on its own weekday sets the programme start. After that, the app opens on today’s session. Change the date in **Guide**.
 - **Logbook → Progress** charts pull-ups and lateral raises across the three weeks.
-- Results stay in local browser storage on this device. Use **Logbook → Export all weeks** for a CSV backup before changing browsers or websites. Nothing you log is sent to GitHub.
+- Results stay in local browser storage on this device. Use **Logbook → Export all weeks** for a CSV backup before changing browsers or websites. **Import** in the same place restores it. Nothing you log is sent to GitHub.
 - In Safari, use **Share → Add to Home Screen** for quick access. For a reliable offline reference on iPhone, open the PDF and choose **Share → Save to Files**.
 
 ## Getting started
@@ -43,7 +43,11 @@ Set `CHROMIUM_PATH` to use an existing Chromium binary. The tests cover timers, 
 
 ## Publishing
 
-GitHub Pages serves the root of the `gh-pages` branch. After building and testing, publish the contents of `public/` at that branch’s root, including `.nojekyll`. A change to `main` alone leaves the live site unchanged.
+Merging to `main` publishes the site. The [Test and publish](.github/workflows/test-and-publish.yml) workflow builds the page, runs the tests, then copies `public/` to the root of the `gh-pages` branch. If a test fails, the live site stays as it is. Pull requests run the same tests without publishing.
+
+Commit the rebuilt `public/` folder with your change. The workflow fails if `public/index.html` is out of date.
+
+To publish again by hand, open **Actions → Test and publish → Run workflow** on `main`.
 
 ## Documentation Map
 
@@ -57,6 +61,7 @@ GitHub Pages serves the root of the `gh-pages` branch. After building and testin
 | Workout data and progression | [src/data.js](src/data.js) | Coaches and developers |
 | Movement drawings and technique tips | [src/moves.js](src/moves.js) | Coaches and developers |
 | Swaps, set results, suggestions and charts | [src/progress.js](src/progress.js) | Coaches and developers |
+| CSV import | [src/transfer.js](src/transfer.js) | Developers |
 | Session layout, maps and timers | [src/](src/) | Developers |
 | Phone PDF with muscle maps | [workout.pdf](public/workout.pdf) | Athletes |
 | V-taper plan without maps | [Eight-page programme](docs/programmes/three-week-v-taper-and-running.pdf) | Athletes |

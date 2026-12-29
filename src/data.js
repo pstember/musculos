@@ -34,7 +34,7 @@ const days=[
  run('Short easy run','Easy effort','Keep this short and conversational. If combining both workouts, lift first. Shorten the run if your legs feel heavy.') ]},
 {title:'Swim & mobility',meta:['5–10 min','30 min swim'],tip:'Start in the pool. If shoulders feel tired, alternate one minute easy and one minute resting instead. Stop if your stroke deteriorates or you feel pain.',ex:[
  swim('Relaxed swim',4),
- lift('Wall slide',2,'8',30,'Face a wall with forearms against it. Slide upwards without arching your lower back. Move within a comfortable range.','shoulders traps','upper'),
+ lift('Wall slide',2,'8',30,'Stand facing a wall with both forearms flat on it, elbows at shoulder height. Slide your arms up the wall, then back down. Stop before your lower back arches.','shoulders traps','upper'),
  lift('Open book',1,'8',30,'Lie on your side, knees bent together. Rotate your top arm and chest backwards. Keep your knees together.','upper obliques','chest rear',{side:true}),
  lift('Ankle rock',1,'10',30,'Step forward and bend your knee over the toes while keeping the heel down. Pause and return.','calves','tibialis',{side:true})]},
 {title:'Long run',meta:['5–8 min mobility','12–16 km run'],tip:'Choose a cooler part of the day in hot weather. Stick with familiar fluids and fuel. For runs over 90 minutes, 30–60 g of carbohydrate per hour is an option if well tolerated. No lifting today.',ex:[
@@ -53,23 +53,9 @@ const days=[
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
 const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
-// Warm-up steps by session: name, amount, how, drawing. Times add up to the session's warm-up.
-const easyStart=(minutes,how)=>['Bike, rower or brisk walk',minutes+' min',how,''];
-const upperSteps=[
- easyStart(2,'Keep it easy. Get your shoulders moving if you can.'),
- ['Wall slides','8','Slide up only as far as your ribs stay down.','Wall slide'],
- ['Band pull-aparts','15','Use a light band, or a very light face pull.','Band pull-apart'],
- ['Push-ups','8','Put your hands on a bench to make them easy.','Push-up']
-];
+// Short warm-up by session: name, amount, how, drawing. The first lift's warm-up sets are added as the last step.
 const warmSteps={
- 0:[
-  easyStart(3,'Finish slightly out of breath.'),
-  ['Leg swings','10 / leg','Swing front to back. Let the swing grow slowly.','Leg swing'],
-  ['Bodyweight squats','10','Pause for two seconds at the bottom of the last three.','Bodyweight squat'],
-  ['Ankle rocks','8 / side','Keep your heel down.','Ankle rock'],
-  ['Wall slides','8','Slide up only as far as your ribs stay down.','Wall slide'],
-  ['Empty bar','5 of each','Romanian deadlift, high pull, front squat, then hang power clean. For the high pull, drive with your legs and lift your elbows.','Hang power clean']
- ],
- 2:[...upperSteps,['Hip hinges','10','Push your hips back with soft knees. This prepares you for the swings.','Hip hinge']],
- 5:upperSteps
+ 0:[['Bike, rower or brisk walk','3 min','Finish slightly out of breath.',''],['Bodyweight squats','10','Go a little deeper each time.','Bodyweight squat']],
+ 2:[['Rower, bike or brisk walk','2 min','Keep it easy.',''],['Easy push-ups','8','Put your hands on a bench.','Push-up']],
+ 5:[['Rower, bike or brisk walk','2 min','Keep it easy.',''],['Easy push-ups','8','Put your hands on a bench.','Push-up']]
 };

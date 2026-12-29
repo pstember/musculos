@@ -162,13 +162,13 @@ function restLine(e){
 }
 // Warm-up steps for the day, below the plan.
 function renderWarmup(){
- const steps=warmSteps[d];
+ const first=d<6&&exAt(w,d,0),steps=warmSteps[d]&&[...warmSteps[d],[first.name,'light sets',prepText(first),first.name]];
  $('warmup').hidden=!steps;
  if(!steps)return;
  $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${days[d].warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
   const m=move&&partOf(move);
   return `<li><figure class="mini">${m?`<svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,m.at.length-1)}</svg>`:ic('run')}</figure><div><b>${name}</b><span class="dose">${amount}</span><p>${how}</p></div></li>`
- }).join('')}</ol><p class="after">Then do the warm-up sets shown with each lift. Rest 30–60 seconds between them. They should feel easy.</p>`
+ }).join('')}</ol><p class="after">Rest 30–60 seconds between light sets. When you reach each later lift, do the warm-up set in its amber box first. Short on time? Skip to the light sets.</p>`
 }
 
 // Swap dialog.
@@ -181,7 +181,7 @@ function openSwap(){
   const name=b.dataset.swap;closeDialog();
   if(name===now)return;
   mem.prefs['swap-'+slot(w,d,i)]=name===base.name?'':name;
-  persist();plan();renderExercise();drawClock();notify('Now doing '+name)
+  persist();plan();renderWarmup();renderExercise();drawClock();notify('Now doing '+name)
  })
 }
 

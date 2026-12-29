@@ -76,7 +76,7 @@ function refreshLog(){
  soundIcon();renderNav();
  if(d===6)return;
  plan();
- if(current().name!==before){renderExercise();drawClock();return}
+ if(current().name!==before){renderWarmup();renderExercise();drawClock();return}
  if(!$('sets').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')renderSets();
  drawQuick();
  if($('prepSet'))$('prepSet').outerHTML=prepControl(current());

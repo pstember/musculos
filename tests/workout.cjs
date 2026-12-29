@@ -40,7 +40,8 @@ async function verify(browser) {
   assert.equal(await clock(),'01:30');
   const background = () => p.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   const light = await background();
-  assert.equal(await p.locator('#warmup li').count(),6);
+  assert.equal(await p.locator('#warmup li').count(),3);
+  assert.match(await read('#warmup'),/Hang power clean\s*light sets\s+5 reps with just the bar/);
   assert.match(await read('.cue'),/Rest 90 seconds after each set/);
   assert.deepEqual(await p.evaluate(() => [exAt(0,0,1),exAt(0,1,1),exAt(0,4,0),exAt(0,2,4)].map(restLine)),['Rest 2 minutes after each set.','Rest 45 seconds once both sides are done.','','']);
   assert.deepEqual(await p.evaluate(() => days.map((day,n) => !!day.warm===!!warmSteps[n])),Array(7).fill(true));

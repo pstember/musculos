@@ -246,7 +246,6 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 .mini-chart path.trend{stroke:var(--mark);stroke-width:2.5;stroke-linecap:round}
 .mini-chart circle{fill:var(--mark);stroke:var(--box);stroke-width:2}
 .mini-chart text{fill:var(--muted);font-size:13px;text-anchor:middle}.mini-chart text.val{fill:var(--fg);font-size:16px;font-weight:660}
-#tip b{color:var(--fg);font-weight:660}
 
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
@@ -539,20 +538,6 @@ const days=[
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
 const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
-// Week 1 trades Monday and Tuesday. Sessions keep their number, so results still line up between weeks.
-// Each list gives the session done on each day, Monday first.
-const orders=[[1,0,2,3,4,5,6]];
-const order=week=>orders[week]||names.map((_,k)=>k);
-const placeOf=(session,week)=>order(week).indexOf(session);
-// Advice that replaces the usual balance in a changed week, by week and session.
-const weekNotes=[{
- 0:'Moved from Monday. Legs work hard today, so keep the swim easy.',
- 1:'Moved from Tuesday. Keep this run easy. The heavy leg work is tomorrow.',
- 2:'Skip the kettlebell circuit this week. Your legs worked hard yesterday. Keep the run short and very easy.'
-}];
-const weekNote=(session,week)=>weekNotes[week]?.[session]||'';
-// Sessions whose circuit is dropped, as week-session.
-const noCircuit=['0-2'];
 
 // Movement illustrations. Each figure is a set of joints, so stills and animation share one drawing.
 // Views: s = side, f = front, t = from above. Units are arbitrary; the body keeps fixed limb lengths.
@@ -996,8 +981,8 @@ const setText=(x,e)=>{
 };
 // The latest earlier session with results for the same exercise.
 function lastTime(name,week=w,day=d){
- for(let n=week*7+placeOf(day,week)-1;n>=0;n--){
-  const wk=Math.floor(n/7),dy=order(wk)[n%7];
+ for(let n=week*7+day-1;n>=0;n--){
+  const wk=Math.floor(n/7),dy=n%7;
   for(let k=0;k<days[dy].ex.length;k++){
    if(!options(dy,k).includes(name))continue;
    const sets=setsOf(logKey(wk,dy,k,name));
@@ -1034,7 +1019,7 @@ function setRows(e){
   return `<label class="cell"><input data-load="${z}" data-part-of="${part}" inputmode="${part==='kg'&&g.kind!=='bw'?'decimal':part==='kg'?'text':'numeric'}" autocomplete="off" enterkeyhint="done" maxlength="7" aria-label="Set ${z+1} ${label}" placeholder="${before??'–'}" value="${v??''}"><span>${unit}</span></label>`
  };
  const rows=Array.from({length:count(e)},(_,z)=>`<div class="setline"><button data-set="${z}" class="set ${a[z]?'checked':''}" aria-pressed="${!!a[z]}" aria-label="Set ${z+1} completed">${a[z]?ic('check'):z+1}</button>${g.kind==='reps'?'':cell(z,'kg',g.kind==='bw'?'added or assisted weight in kg':'weight in kg',g.kind==='bw'?'± kg':g.each?'kg each':'kg')}${g.kind==='load'?`<span class="fixed">${e.reps}</span>`:cell(z,'reps','reps','reps')}</div>`).join('');
- const past=last?`<div class="past"><p><b>${last.dy===d?(last.wk===w-1?'Last week':'Week '+(last.wk+1)):names[placeOf(last.dy,last.wk)]+', week '+(last.wk+1)}</b> ${last.sets.map(x=>setText(x,e)).join(' · ')}</p>${tip?`<p class="tipline ${tip.up?'up':''}">${tip.text}</p>${tip.kg!==null&&!(g.kind==='bw'&&tip.kg===0)?`<button id="useLoad" class="border">Use ${g.kind==='bw'&&tip.kg>0?'+':''}${(''+tip.kg).replace('-','−')} kg</button>`:''}`:''}</div>`:'';
+ const past=last?`<div class="past"><p><b>${last.dy===d?(last.wk===w-1?'Last week':'Week '+(last.wk+1)):names[last.dy]+', week '+(last.wk+1)}</b> ${last.sets.map(x=>setText(x,e)).join(' · ')}</p>${tip?`<p class="tipline ${tip.up?'up':''}">${tip.text}</p>${tip.kg!==null&&!(g.kind==='bw'&&tip.kg===0)?`<button id="useLoad" class="border">Use ${g.kind==='bw'&&tip.kg>0?'+':''}${(''+tip.kg).replace('-','−')} kg</button>`:''}`:''}</div>`:'';
  return past+`<div class="setlist">${rows}</div>`
 }
 function bindSets(e){
@@ -1068,7 +1053,7 @@ function openSwap(){
  const base=days[d].ex[i],now=current().name;
  const card=name=>{const m=partOf(name),last=m.at.length-1;
   return `<button class="swapcard" data-swap="${name}" aria-pressed="${name===now}"><figure class="mini"><svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,last)}</svg></figure><span><b>${name}</b><small>${dose(variant(d,i,name))}${name===base.name?' · planned':''}</small></span>${name===now?ic('check'):''}</button>`};
- showDialog('Swap exercise','<p>This changes '+names[placeOf(d,w)]+' in week '+(w+1)+' only. Each exercise keeps its own results.</p><div class="swaps">'+options(d,i).map(card).join('')+'</div>','swap');
+ showDialog('Swap exercise','<p>This changes '+names[d]+' in week '+(w+1)+' only. Each exercise keeps its own results.</p><div class="swaps">'+options(d,i).map(card).join('')+'</div>','swap');
  $('modalbody').querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{
   const name=b.dataset.swap;closeDialog();
   if(name===now)return;
@@ -1090,19 +1075,17 @@ function todaySlot(){
  const from=startDate();
  if(!from)return null;
  const n=Math.round((today()-from)/864e5);
- return n>=0&&n<21?{w:Math.floor(n/7),d:order(Math.floor(n/7))[n%7]}:null
+ return n>=0&&n<21?{w:Math.floor(n/7),d:n%7}:null
 }
 const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()];
 // The first set ticked on its own weekday tells us when week 1 began.
 function learnStart(){
- if(mem.prefs.start!==undefined||(today().getDay()+6)%7!==placeOf(d,w))return;
+ if(mem.prefs.start!==undefined||(today().getDay()+6)%7!==d)return;
  const x=mondayOf(today());x.setDate(x.getDate()-7*w);
  mem.prefs.start=isoDate(x);
  renderNav();notify('Week 1 set to '+niceDate(x)+' · change it in Guide')
 }
-const resting=(k,day=d,week=w)=>days[day].ex[k]?.type==='emom'&&noCircuit.includes(week+'-'+day);
-const settled=(k,day=d,week=w)=>done(k,day,week)||resting(k,day,week);
-const firstOpen=(week,day)=>Math.max(0,days[day].ex.findIndex((_,k)=>!settled(k,day,week)));
+const firstOpen=(week,day)=>Math.max(0,days[day].ex.findIndex((_,k)=>!done(k,day,week)));
 let seenDay='';
 // Open on today, but never move away from a running timer or an open dialog.
 function goToday(first=false){
@@ -1203,9 +1186,7 @@ function planImport(text){
  if(!['Week','Day','Exercise','Result'].every(h=>h in col))return null;
  const out={entries:[],skipped:0,start:''};
  for(const row of rows){
-  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,weekday=names.indexOf(get('Day')),name=get('Exercise');
-  // Files saved before week 1 changed list its sessions under their usual days.
-  const has=x=>days[x]?.ex.some((_,k)=>options(x,k).includes(name)),moved=order(week)[weekday],day=has(moved)?moved:weekday;
+  const get=h=>(row[col[h]]??'').trim(),from=get('Week 1 starts'),week=get('Week')-1,day=names.indexOf(get('Day')),name=get('Exercise');
   const place=get('Position')?get('Position')-1:(days[day]?.ex||[]).findIndex((_,k)=>options(day,k).includes(name));
   if(!weeks[week]||!days[day]?.ex[place]||!options(day,place).includes(name)){out.skipped++;continue}
   if(/^\d{4}-\d\d-\d\d$/.test(from)&&!isNaN(new Date(from+'T12:00:00')))out.start=from;
@@ -1363,7 +1344,7 @@ function confirmAction(message,act,button='Continue'){
 function renderNav(){
  $('week').value=w;
  const now=todaySlot(),isToday=j=>now&&now.w===w&&now.d===j;
- $('days').innerHTML=order(w).map((j,place)=>[names[place],j]).map(([s,j])=>`<button data-day="${j}" aria-label="${s}, ${days[j].title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${j<6&&days[j].ex.every((_,k)=>settled(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
+ $('days').innerHTML=names.map((s,j)=>`<button data-day="${j}" aria-label="${s}, ${days[j].title}${isToday(j)?', today':''}" aria-current="${d===j}" class="${j<6&&days[j].ex.every((_,k)=>done(k,j))?'done':''} ${isToday(j)?'today':''}"><span class="full">${s}</span><span class="short">${s.slice(0,3)}</span></button>`).join('');
 }
 function paint(p,s){
  const pri=p.split(' '),sec=s.split(' ');
@@ -1391,7 +1372,7 @@ function renderExercise(){
  e.type==='swim'?metric('Duration','30 min')+metric('Rounds',e.work===3?5:4):
  metric(e.type==='run'?'Run target':'Duration',e.reps);
  $('exercise').innerHTML=`<div class="row exhead"><span class="kicker">Exercise ${num(i+1)} / ${num(n)}</span><button class="arrow right" aria-label="Previous exercise" data-ex="${i-1}" ${i===0?'disabled':''}>${ic('prev')}</button><button class="arrow" aria-label="Next exercise" data-ex="${i+1}" ${i===n-1?'disabled':''}>${ic('next')}</button></div>
- <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${(resting(i)||e.type==='run')&&weekNote(d,w)?`<b>${weekNote(d,w)}</b> `:''}${e.cue}</p><div id="sets" class="sets"></div>`;
+ <div class="titlebar"><h2 aria-live="polite">${e.name}</h2>${options(d,i).length>1?`<button id="swap" class="border" aria-label="Swap ${e.name} for another exercise">${ic('swap')}Swap</button>`:''}</div><div class="metrics">${metrics}</div>${prepControl(e)}<p class="cue">${e.cue}</p><div id="sets" class="sets"></div>`;
  if($('swap'))$('swap').onclick=openSwap;
  movePart=0;renderMove(e.name);paint(e.p,e.s);renderSets();
 }
@@ -1400,7 +1381,7 @@ function render(){
  renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;if(off){stopMove();saveTimers()}
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
  if(off){$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goMon" class="solid">'+(w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goMon').onclick=()=>navigate(w<2?w+1:0,0,0);return}
- $('tip').innerHTML=ic('info')+'<span>'+(weekNote(d,w)?'<b>'+weekNote(d,w)+'</b> ':'')+x.tip+'</span>';
+ $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
  plan();renderExercise();drawSession();drawClock()
 }
 const mapinfo='The colours illustrate typical muscle involvement for this movement. Your technique and load can change which muscles work hardest. The shoulder regions are approximate. For mobility exercises, the map indicates the general area being moved or stretched.';
@@ -1432,11 +1413,11 @@ function openLog(single){
   return `<label>${e.name} <span class="counter"> · ${dose(e)}</span><input data-log="${k}" placeholder="${hint}" maxlength="180" value="${esc(mem.notes[k]||'')}">${setsOf(k).length?`<small class="logged">${setsOf(k).map(x=>setText(x,e)).join(' · ')}</small>`:''}</label>`
  }).join('');
  const tabs=single?'':'<div class="zones"><button data-log-tab="day" aria-pressed="true">This day</button><button data-log-tab="progress" aria-pressed="false">Progress</button></div><div id="progress" hidden></div>';
- showDialog('Week '+(w+1)+' · '+names[placeOf(d,w)],tabs+'<div id="daylog">'+(rows||'<p>Full rest day</p>')+'<p>Save your notes here. Warm-up sets are tracked separately from working sets. Each week has its own log.</p><div class="tools"><button class="solid" id="saveLog">Save log</button><button class="border" id="export">Export all weeks (.csv)</button><button class="border" id="import">Import (.csv)</button><input type="file" id="importFile" accept=".csv,text/csv,text/comma-separated-values" hidden></div></div>','log');
+ showDialog('Week '+(w+1)+' · '+names[d],tabs+'<div id="daylog">'+(rows||'<p>Full rest day</p>')+'<p>Save your notes here. Warm-up sets are tracked separately from working sets. Each week has its own log.</p><div class="tools"><button class="solid" id="saveLog">Save log</button><button class="border" id="export">Export all weeks (.csv)</button><button class="border" id="import">Import (.csv)</button><input type="file" id="importFile" accept=".csv,text/csv,text/comma-separated-values" hidden></div></div>','log');
  document.querySelectorAll('[data-log-tab]').forEach(b=>b.onclick=()=>{
   const chart=b.dataset.logTab==='progress';
   if(chart)$('progress').innerHTML=progressView();
-  $('progress').hidden=!chart;$('daylog').hidden=chart;$('modaltitle').textContent=chart?'Your progress':'Week '+(w+1)+' · '+names[placeOf(d,w)];
+  $('progress').hidden=!chart;$('daylog').hidden=chart;$('modaltitle').textContent=chart?'Your progress':'Week '+(w+1)+' · '+names[d];
   document.querySelectorAll('[data-log-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b))
  });
  function commit(){
@@ -1453,14 +1434,13 @@ function openLog(single){
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[placeOf(b,a)],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start||''])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start||''])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 }
 $('logbook').onclick=()=>openLog(false);
 $('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start||'')+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
- '<h3>Week 1 change</h3><p>Monday and Tuesday trade places this week. Skip Wednesday’s kettlebell circuit so your legs recover before Friday’s long run.</p>'+
  '<h3>Monday’s 55 minutes</h3><p>0–8 warm-up · 8–16 cleans · 16–26 front squats · 26–41 alternate pull-ups and presses · 41–49 Romanian deadlifts · 49–55 lateral raises.</p><p>If Tuesday is a hard run, keep Monday’s squats to two sets and skip deadlifts if needed. Cut a press or squat set if time runs short.</p>'+
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
@@ -1509,16 +1489,16 @@ function targetLine(e){
 }
 function finishedPrep(k=i){return mem.prefs['warm-'+key(k)]===true}
 function list(){
- const es=exercises(), n=es.filter((_,k)=>done(k)).length, due=es.filter((_,k)=>done(k)||!resting(k)).length;
+ const es=exercises(), n=es.filter((_,k)=>done(k)).length;
  const warm=days[d].warm;
- const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/due}%"></span></div><span class="counter">${n} / ${due} done</span></div>`;
+ const top=`<div class="listhead row"><h2>Session plan</h2><div class="progress"><span style="width:${100*n/es.length}%"></span></div><span class="counter">${n} / ${es.length} done</span></div>`;
  const intro=warm?`<button class="warmband" id="warm" aria-label="Start ${warm}-minute warm-up">${ic('bolt')}<b>Warm-up</b><span>${warm} min</span><span class="warmstart">${ic('play')} Start</span></button>`:'';
  return top+intro+es.map((e,k)=>{
-  const rest=resting(k)&&!done(k),label=rest?'':prepLabel(e),checked=finishedPrep(k),all=done(k);
+  const label=prepLabel(e),checked=finishedPrep(k),all=done(k);
   const used=(mem.marks[key(k)]||[]).filter(Boolean).length;
   const status=all?`<span class="dot checked">${ic('check')}</span>`:count(e)>1?`<span class="tally">${used}/${count(e)}</span>`:ic('next');
   const lead=e.type==='swim'?ic('water'):e.type==='run'?ic('run'):num(k+1);
-  return `<button class="item" data-ex="${k}" aria-current="${i===k}" aria-controls="work"><span class="idx">${lead}</span><span class="txt">${e.name}<small>${targetLine(e)}${rest?'<span class="prep-tag">Skip this week</span>':''}${label?`<span class="prep-tag ${checked?'verified':''}">${checked?ic('check'):''}${label}</span>`:''}</small></span>${status}</button>`
+  return `<button class="item" data-ex="${k}" aria-current="${i===k}" aria-controls="work"><span class="idx">${lead}</span><span class="txt">${e.name}<small>${targetLine(e)}${label?`<span class="prep-tag ${checked?'verified':''}">${checked?ic('check'):''}${label}</span>`:''}</small></span>${status}</button>`
  }).join('')
 }
 function plan(){

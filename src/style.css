@@ -233,7 +233,6 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 .mini-chart path.trend{stroke:var(--mark);stroke-width:2.5;stroke-linecap:round}
 .mini-chart circle{fill:var(--mark);stroke:var(--box);stroke-width:2}
 .mini-chart text{fill:var(--muted);font-size:13px;text-anchor:middle}.mini-chart text.val{fill:var(--fg);font-size:16px;font-weight:660}
-#tip b{color:var(--fg);font-weight:660}
 
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){

@@ -87,8 +87,8 @@ const setText=(x,e)=>{
 };
 // The latest earlier session with results for the same exercise.
 function lastTime(name,week=w,day=d){
- for(let n=week*7+placeOf(day,week)-1;n>=0;n--){
-  const wk=Math.floor(n/7),dy=order(wk)[n%7];
+ for(let n=week*7+day-1;n>=0;n--){
+  const wk=Math.floor(n/7),dy=n%7;
   for(let k=0;k<days[dy].ex.length;k++){
    if(!options(dy,k).includes(name))continue;
    const sets=setsOf(logKey(wk,dy,k,name));
@@ -125,7 +125,7 @@ function setRows(e){
   return `<label class="cell"><input data-load="${z}" data-part-of="${part}" inputmode="${part==='kg'&&g.kind!=='bw'?'decimal':part==='kg'?'text':'numeric'}" autocomplete="off" enterkeyhint="done" maxlength="7" aria-label="Set ${z+1} ${label}" placeholder="${before??'–'}" value="${v??''}"><span>${unit}</span></label>`
  };
  const rows=Array.from({length:count(e)},(_,z)=>`<div class="setline"><button data-set="${z}" class="set ${a[z]?'checked':''}" aria-pressed="${!!a[z]}" aria-label="Set ${z+1} completed">${a[z]?ic('check'):z+1}</button>${g.kind==='reps'?'':cell(z,'kg',g.kind==='bw'?'added or assisted weight in kg':'weight in kg',g.kind==='bw'?'± kg':g.each?'kg each':'kg')}${g.kind==='load'?`<span class="fixed">${e.reps}</span>`:cell(z,'reps','reps','reps')}</div>`).join('');
- const past=last?`<div class="past"><p><b>${last.dy===d?(last.wk===w-1?'Last week':'Week '+(last.wk+1)):names[placeOf(last.dy,last.wk)]+', week '+(last.wk+1)}</b> ${last.sets.map(x=>setText(x,e)).join(' · ')}</p>${tip?`<p class="tipline ${tip.up?'up':''}">${tip.text}</p>${tip.kg!==null&&!(g.kind==='bw'&&tip.kg===0)?`<button id="useLoad" class="border">Use ${g.kind==='bw'&&tip.kg>0?'+':''}${(''+tip.kg).replace('-','−')} kg</button>`:''}`:''}</div>`:'';
+ const past=last?`<div class="past"><p><b>${last.dy===d?(last.wk===w-1?'Last week':'Week '+(last.wk+1)):names[last.dy]+', week '+(last.wk+1)}</b> ${last.sets.map(x=>setText(x,e)).join(' · ')}</p>${tip?`<p class="tipline ${tip.up?'up':''}">${tip.text}</p>${tip.kg!==null&&!(g.kind==='bw'&&tip.kg===0)?`<button id="useLoad" class="border">Use ${g.kind==='bw'&&tip.kg>0?'+':''}${(''+tip.kg).replace('-','−')} kg</button>`:''}`:''}</div>`:'';
  return past+`<div class="setlist">${rows}</div>`
 }
 function bindSets(e){
@@ -159,7 +159,7 @@ function openSwap(){
  const base=days[d].ex[i],now=current().name;
  const card=name=>{const m=partOf(name),last=m.at.length-1;
   return `<button class="swapcard" data-swap="${name}" aria-pressed="${name===now}"><figure class="mini"><svg aria-hidden="true" viewBox="${viewBox(m)}">${drawMove(m,last)}</svg></figure><span><b>${name}</b><small>${dose(variant(d,i,name))}${name===base.name?' · planned':''}</small></span>${name===now?ic('check'):''}</button>`};
- showDialog('Swap exercise','<p>This changes '+names[placeOf(d,w)]+' in week '+(w+1)+' only. Each exercise keeps its own results.</p><div class="swaps">'+options(d,i).map(card).join('')+'</div>','swap');
+ showDialog('Swap exercise','<p>This changes '+names[d]+' in week '+(w+1)+' only. Each exercise keeps its own results.</p><div class="swaps">'+options(d,i).map(card).join('')+'</div>','swap');
  $('modalbody').querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{
   const name=b.dataset.swap;closeDialog();
   if(name===now)return;
@@ -181,19 +181,17 @@ function todaySlot(){
  const from=startDate();
  if(!from)return null;
  const n=Math.round((today()-from)/864e5);
- return n>=0&&n<21?{w:Math.floor(n/7),d:order(Math.floor(n/7))[n%7]}:null
+ return n>=0&&n<21?{w:Math.floor(n/7),d:n%7}:null
 }
 const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()];
 // The first set ticked on its own weekday tells us when week 1 began.
 function learnStart(){
- if(mem.prefs.start!==undefined||(today().getDay()+6)%7!==placeOf(d,w))return;
+ if(mem.prefs.start!==undefined||(today().getDay()+6)%7!==d)return;
  const x=mondayOf(today());x.setDate(x.getDate()-7*w);
  mem.prefs.start=isoDate(x);
  renderNav();notify('Week 1 set to '+niceDate(x)+' · change it in Guide')
 }
-const resting=(k,day=d,week=w)=>days[day].ex[k]?.type==='emom'&&noCircuit.includes(week+'-'+day);
-const settled=(k,day=d,week=w)=>done(k,day,week)||resting(k,day,week);
-const firstOpen=(week,day)=>Math.max(0,days[day].ex.findIndex((_,k)=>!settled(k,day,week)));
+const firstOpen=(week,day)=>Math.max(0,days[day].ex.findIndex((_,k)=>!done(k,day,week)));
 let seenDay='';
 // Open on today, but never move away from a running timer or an open dialog.
 function goToday(first=false){

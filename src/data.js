@@ -53,17 +53,3 @@ const days=[
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
 const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
-// Week 1 trades Monday and Tuesday. Sessions keep their number, so results still line up between weeks.
-// Each list gives the session done on each day, Monday first.
-const orders=[[1,0,2,3,4,5,6]];
-const order=week=>orders[week]||names.map((_,k)=>k);
-const placeOf=(session,week)=>order(week).indexOf(session);
-// Advice that replaces the usual balance in a changed week, by week and session.
-const weekNotes=[{
- 0:'Moved from Monday. Legs work hard today, so keep the swim easy.',
- 1:'Moved from Tuesday. Keep this run easy. The heavy leg work is tomorrow.',
- 2:'Skip the kettlebell circuit this week. Your legs worked hard yesterday. Keep the run short and very easy.'
-}];
-const weekNote=(session,week)=>weekNotes[week]?.[session]||'';
-// Sessions whose circuit is dropped, as week-session.
-const noCircuit=['0-2'];

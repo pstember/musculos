@@ -755,6 +755,10 @@ const moves={
 'Usual run':running('Take quick, light steps. Swing your arms forward and back, not across your body.','Reaching your foot out in front. It acts as a brake and loads your knees.'),
 'Short easy run':running('You should be able to talk in full sentences. If not, slow down or walk.','Turning an easy run into a moderate one. Save your legs for Friday.'),
 'Long run':running('Hold the same effort, not the same pace, on hills and in heat. Shorten your stride when you tire.','Starting too fast. The first 2 km should feel almost too easy.'),
+'Easy run':running('You should be able to talk in full sentences. If not, slow down or walk.','Pushing the pace because it is short.'),
+'Progressive run':running('Start slower than feels right. Speed up a little at each step, and finish strong but in control.','Going too fast early. You then slow down when you should speed up.'),
+'Mile repeats':running('Run every mile at the same effort. Jog or walk between them until you can talk again.','Racing the first one. The last should be as fast as the first.'),
+'On Off Ks':running('Make the “on” kilometres comfortably hard. Keep the “off” ones slow enough to recover.','Running the “off” kilometres too fast. They all end up at the same medium pace.'),
 'Recovery run':running('Keep it easy enough to finish fresher than you started.','Checking your pace. Go by feel after a long run.'),
 'Cool-down walk':{v:'s',cycle:true,show:[0,1],at:['Easy step','Stay tall'],
  p:footfall.map((p,k)=>arms(p,...[[[-24,-4],[22,38]],[[0,14],[0,14]],[[22,38],[-24,-4]],[[0,14],[0,14]]][k])),
@@ -1234,10 +1238,17 @@ function progressView(){
 }
 
 // The dates of this block and the days that differ from the usual week.
-// Week 1 (28 December): Monday missed, no gym from Thursday to Sunday. The plan still ends on 17 January.
+// Week 1 (28 December): Monday missed, no gym from Friday to Sunday. The plan still ends on 17 January.
+// Runs follow the distances in Philippe's running app. The whole block is at about 2,800 m.
 const firstMonday='2026-12-28';
 const from=(day,name,extra={})=>({...days[day].ex.find(e=>e.name===name),...extra});
 const floorWork=(name,reps,sec)=>({name,type:'lift',sets:2,sec,...spare[name],reps});
+const runOf=(name,km,cue,extra={})=>({...days[1].ex.find(e=>e.type==='run'),name,reps:km+' km',cue,...extra});
+const byBreath='Go by breathing, not pace. You will be slower at this altitude for the same effort.';
+const easyCue='Easy effort. You should be able to talk in full sentences. Slow down or walk on hills.';
+const appCue='Follow the steps in your running app. '+byBreath;
+// Put the real run in place of the generic one. The position stays the same, so saved results still line up.
+const withRun=(day,r,extra={})=>({...day,...extra,meta:[day.meta[0],r.name+', '+r.reps],ex:day.ex.map(e=>e.type==='run'?r:e)});
 // One easy round, no kit. Every move is optional.
 const circuit=[
  from(4,'Hip flexor stretch',{sets:1}),
@@ -1258,19 +1269,30 @@ const lightDay={...days[3],tip:'Finished early or feeling fresh? Add the three o
   wakeUp('Bird dog','6','Reach one arm forward and the opposite leg back. Keep your back flat and still.','abs lumbar','glutes shoulders',{side:true}),
   wakeUp('Band pull-apart','12','Hold a light band in front of you with straight arms. Pull it apart until it touches your chest. No band? Skip this one.','rear upper','traps')
  ]};
-const changes={1:{2:legsAgain,3:lightDay},2:{2:legsAgain,3:lightDay},0:{
+const usualWeek=(tuesday,wed,long,sat)=>({
+ 1:withRun(days[1],tuesday),2:withRun(legsAgain,runOf('Short easy run',wed,easyCue)),3:lightDay,
+ 4:withRun(days[4],runOf('Long run',long,'Easy effort all the way. '+byBreath)),5:withRun(days[5],runOf('Recovery run',sat,easyCue))
+});
+const changes={
+1:usualWeek(runOf('Progressive run',8,appCue),7,14,7),
+2:{...usualWeek(runOf('Mile repeats',8,appCue),6,16,8),0:{...days[0],tip:'Mile repeats are tomorrow, so stop one rep earlier on squats and deadlifts. '+days[0].tip}},
+0:{
  0:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip+' Your first session is tomorrow, so pack your gear tonight.'},
- 6:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip},
+ 6:{title:'Faster run',meta:['Optional mobility','On Off Ks, 8 km'],tip:'Make this an easy run if Thursday is still in your legs, or if Monday is a gym day. The mobility is optional.',ex:[runOf('On Off Ks',8,appCue),...circuit]},
  1:{...days[0],steps:warmSteps[0],meta:['50–55 min','Optional swim'],
   tip:'Moved from Monday. No run today. Alternate pull-ups and presses, resting between each set. Aim to finish in 55 minutes, warm-up included. If time runs out, finish your set and skip the rest. The most important lifts come first. Swim only if you still feel fresh.',
   ex:days[0].ex.map(e=>e.type==='swim'?{...e,optional:true}:e)},
  2:{title:'Upper body & core',meta:['40–50 min','Short easy run'],warm:5,steps:warmSteps[2],
-  tip:'Last gym day this week. The kettlebell circuit is out because your legs worked hard yesterday. Lift first, then run short and very easy.',
+  tip:'The kettlebell circuit is out because your legs worked hard yesterday. Lift first, then run short and very easy.',
   ex:[from(2,'Chest-supported row'),from(2,'Seated dumbbell press'),from(2,'Straight-arm pulldown'),from(2,'Rope face pull'),from(1,'Suitcase carry'),from(1,'Cable Pallof press'),from(2,'Short easy run')]},
- 3:{title:'Mobility at home',meta:['Optional, 8 min'],tip:circuitTip+' Keep it gentle, so your legs are ready for tomorrow.',ex:circuit},
- 4:{...days[4],tip:'If your legs still feel heavy from Tuesday, run nearer 12 km or trade this with tomorrow. '+days[4].tip},
- 5:{title:'Run & floor work',meta:['15 min','Recovery run'],tip:'No gym needed. Run first, then do two easy rounds of floor work. Skip the run if your legs are sore.',
-  ex:[from(5,'Recovery run'),floorWork('Push-up','8–12',60),floorWork('Side plank','20 sec',30),from(1,'Dead bug')]}
+ 3:{title:'Long run & upper body',meta:['25 min gym','Long run, 12 km'],
+  tip:'Run first, on a flat route. Eat something, then lift. Legs and rows are left out on purpose. Short of time or tired? Do the run and skip the gym.',
+  ex:[runOf('Long run',12,'Your progressive long run. Follow the steps in your running app, but only speed up while you can still say a short sentence. '+byBreath),
+   from(5,'Neutral-grip pulldown'),from(5,'Machine chest press'),from(5,'Cable lateral raise')]},
+ 4:{title:'Easy day',meta:['5–8 min mobility','Easy run, 4 km'],tip:'All optional. The 4 km is the second half of Wednesday’s run. It is the easiest one to skip if you are tired or travelling.',
+  ex:[runOf('Easy run',4,easyCue),from(4,'Ankle rock'),from(4,'Hip flexor stretch'),from(4,'Upper-back rotation')].map(e=>({...e,optional:true}))},
+ 5:{title:'Run & floor work',meta:['15 min','Recovery run, 6.5 km'],tip:'No gym needed. Run in the morning, then do two easy rounds of floor work. For fresher legs on Monday, trade runs with Sunday: the faster one today and this one tomorrow.',
+  ex:[runOf('Recovery run',6.5,easyCue),floorWork('Push-up','8–12',60),floorWork('Side plank','20 sec',30),from(1,'Dead bug')]}
 }};
 days.forEach((day,n)=>day.steps=warmSteps[n]);
 const dayAt=(week,day)=>changes[week]?.[day]||days[day];
@@ -1566,7 +1588,7 @@ function openLog(single){
 }
 $('logbook').onclick=()=>openLog(false);
 $('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start??firstMonday)+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
- '<h3>This block</h3><p>Week 1 is different. Monday’s session moves to Tuesday, Wednesday mixes upper body and core, and Thursday to Sunday need no gym. Weeks 2 and 3 add a light leg press on Wednesday and three optional wake-up moves on Thursday. The plan finishes on 17 January.</p>'+
+ '<h3>This block</h3><p>Week 1 is different. Monday’s session moves to Tuesday, Wednesday mixes upper body and core, Thursday pairs the long run with a short gym session, and Friday to Sunday need no gym. Weeks 2 and 3 add a light leg press on Wednesday and three optional wake-up moves on Thursday. The plan finishes on 17 January.</p>'+
  '<h3>Monday’s 55 minutes</h3><p>0–8 warm-up · 8–16 cleans · 16–26 front squats · 26–41 alternate pull-ups and presses · 41–49 Romanian deadlifts · 49–55 lateral raises.</p><p>If Tuesday is a hard run, keep Monday’s squats to two sets and skip deadlifts if needed. Cut a press or squat set if time runs short.</p>'+
  '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+

@@ -182,7 +182,7 @@ async function verify(browser) {
   // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
   const drawings = await p.evaluate(() => {
     const issues = [];
-    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),'Glute bridge','Bird dog','Band pull-apart',...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
+    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),'Easy run','Progressive run','Mile repeats','On Off Ks','Glute bridge','Bird dog','Band pull-apart',...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
       if (!moves[name]) { issues.push(name+': no movement'); continue; }
       for (const m of moves[name].parts || [moves[name]]) {
         if (m.tips.length!==3 || m.tips.some(t => !t)) issues.push(name+': tips');
@@ -453,7 +453,7 @@ async function verify(browser) {
   assert.equal((await read('#daytitle')).toLowerCase(),'rest day');
   assert.equal(await read('#plan .counter'),'Optional');
   assert.equal(await p.locator('#days .done').count(),0);
-  assert.equal(await p.evaluate(() => [0,3,6].every(n => dayAt(0,n).ex.length===5 && dayAt(0,n).ex.every(e => e.optional && !gauge[e.name]))),true);
+  assert.equal(await p.evaluate(() => dayAt(0,0).ex.length===5 && dayAt(0,0).ex.every(e => e.optional && !gauge[e.name]) && dayAt(0,4).ex.every(e => e.optional)),true);
   await tap('[data-day="1"]');
   assert.equal((await read('#daytitle')).toLowerCase(),'full body power');
   assert.match(await read('#plan .counter'),/0 \/ 6 done/);
@@ -465,11 +465,15 @@ async function verify(browser) {
     'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book',
     'Hang power clean, Front squat, Strict pull-up, Incline dumbbell press, Romanian deadlift, Dumbbell lateral raise, Easy swim',
     'Chest-supported row, Seated dumbbell press, Straight-arm pulldown, Rope face pull, Suitcase carry, Cable Pallof press, Short easy run',
-    'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book',
-    'Long run, Cool-down walk, Ankle rock, Hip flexor stretch, Upper-back rotation',
+    'Long run, Neutral-grip pulldown, Machine chest press, Cable lateral raise',
+    'Easy run, Ankle rock, Hip flexor stretch, Upper-back rotation',
     'Recovery run, Push-up, Side plank, Dead bug',
-    'Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book']);
-  assert.equal(await p.evaluate(() => [1,2].every(wk => days.every((day,n) => n===2 || n===3 || dayAt(wk,n)===day))),true);
+    'On Off Ks, Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book']);
+  assert.deepEqual(await p.evaluate(() => [0,1,2].map(wk => days.flatMap((_,n) => dayAt(wk,n).ex.filter(e => e.type==='run').map(e => names[n].slice(0,3)+' '+e.name+' '+e.reps)).join(', '))),[
+    'Wed Short easy run Easy effort, Thu Long run 12 km, Fri Easy run 4 km, Sat Recovery run 6.5 km, Sun On Off Ks 8 km',
+    'Tue Progressive run 8 km, Wed Short easy run 7 km, Fri Long run 14 km, Sat Recovery run 7 km',
+    'Tue Mile repeats 8 km, Wed Short easy run 6 km, Fri Long run 16 km, Sat Recovery run 8 km']);
+  assert.equal(await p.evaluate(() => [1,2].every(wk => days.every((day,n) => day.ex.every((e,k) => e.type!=='run' || dayAt(wk,n).ex[k].type==='run')))),true);
   assert.deepEqual(await p.evaluate(() => { const e=exAt(1,2,2); return [e.name,dose(e,1),effort(e,1).left,e.sec,exAt(2,2,2).name]; }),['Leg press','2 × 8–10',3,90,'Leg press']);
   assert.deepEqual(await p.evaluate(() => dayAt(1,3).ex.filter(e => e.optional).map(e => e.name)),['Glute bridge','Bird dog','Band pull-apart']);
   await p.evaluate(() => navigate(1,3,0));

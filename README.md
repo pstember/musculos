@@ -4,7 +4,7 @@
 
 Three strength sessions, four runs, two 30-minute swims and a Sunday rest day. The main leg work falls on Monday to allow recovery before Friday’s 12–16 km run. Lifting stops at 55 minutes including the warm-up.
 
-This block runs from 28 December 2026 to 17 January 2027. Week 1 differs because of a missed Monday and three days without a gym. Weeks 2 and 3 add a light leg press on Wednesday and optional moves on Thursday. See [src/weeks.js](src/weeks.js). The PDF still shows the usual week.
+This block runs from 28 December 2026 to 17 January 2027. Week 1 differs because of a missed Monday and three days without a gym. In weeks 2 and 3, Tuesday's run is easy and Wednesday's is hard. Wednesday adds light split squats, Tuesday and Saturday add calf raises, and Thursday has optional moves. See [src/weeks.js](src/weeks.js). The PDF still shows the usual week.
 
 ## Using the workout
 
@@ -17,7 +17,7 @@ This block runs from 28 December 2026 to 17 January 2027. Week 1 differs because
 - The app opens on today’s session, counted from 28 December 2026. Change the date in **Guide**.
 - **Logbook → Progress** charts pull-ups and lateral raises across the three weeks.
 - Results stay in local browser storage on this device. Use **Logbook → Export all weeks** for a CSV backup before changing browsers or websites. **Import** in the same place restores it. Nothing you log is sent to GitHub.
-- In Safari, use **Share → Add to Home Screen** for quick access. For a reliable offline reference on iPhone, open the PDF and choose **Share → Save to Files**.
+- In Safari, use **Share → Add to Home Screen** for quick access. After one visit with a signal, the published page also opens without one. The PDF shows the original plan only.
 
 ## Getting started
 

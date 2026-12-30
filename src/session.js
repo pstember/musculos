@@ -3,6 +3,7 @@ const practice = {
   'Hang power clean':'5 reps with just the bar. Then 2 reps at 50% of your working weight, 2 at 70% and 2 at 85%.',
   'Front squat':'5 reps at 50% of your working weight, then 3 at 75%.',
   'Leg press':'8 reps at 50% of your working weight.',
+  'Split squat':'5 easy reps each side, holding a wall.',
   'Strict pull-up':'5 easy reps with a band, or 5 light pulldowns.',
   'Incline dumbbell press':'8 reps at 50% of your working weight.',
   'Romanian deadlift':'5 reps at 60% of your working weight.',
@@ -75,7 +76,7 @@ function checkPrep(){
 function markSet(n){
  const a=mem.marks[key()]||[];
  a[n]=!a[n];mem.marks[key()]=a;
- if(a[n])carryLoad(n)
+ if(a[n]){carryLoad(n);navigator.storage?.persist?.().catch(()=>{})}
  persist();renderSets();plan();drawQuick();
 
 }
@@ -88,7 +89,7 @@ function nextUp(){
 function nextControl(){
  if(!done(i))return '';
  const k=nextUp();
- if(k<0)return `<div class="nextup"><p>${ic('check')}Session complete</p><button id="nextUp" class="border">Back to plan</button></div>`;
+ if(k<0)return `<div class="nextup"><p>${ic('check')}Session complete</p><button id="nextUp" class="border">Back to plan</button><button id="backup" class="link">Export all results</button></div>`;
  const e=exAt(w,d,k);
  return `<div class="nextup"><button id="nextUp" class="solid">${e.optional?'Optional':'Next'}: ${e.name}${ic('next')}</button></div>`
 }
@@ -146,6 +147,7 @@ document.addEventListener('click',ev=>{
  if(b.dataset.set!=null)markSet(Number(b.dataset.set));
  if(b.id==='prepSet')checkPrep();
  if(b.id==='nextUp')goNext();
+ if(b.id==='backup')exportCsv();
 });
 // Redrawing a control removes the focused button. Put keyboard focus back on its replacement.
 let refocus;

@@ -152,3 +152,5 @@ soundIcon();render();
 if(timer.active||session.active){awake();document.addEventListener('pointerdown',initSound,{once:true})}
 setInterval(()=>{if(timer.active||session.active)tick()},125);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();awake();goToday()}});
+// Offline copy, only on the published site or a local server.
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

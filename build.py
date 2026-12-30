@@ -13,6 +13,7 @@ page = concat('index.html').replace('@@styles', concat('fonts.css', 'style.css')
 page = page.replace('@@js', concat('data.js', 'moves.js', 'progress.js', 'weeks.js', 'transfer.js', 'ui.js', 'session.js', 'clock.js'))
 assert '@@' not in page
 (public / 'index.html').write_text(page, encoding='utf-8')
+(public / 'sw.js').write_text(concat('sw.js'), encoding='utf-8')
 # The offline version lives next to the PDF in the ZIP.
 portable = page.replace('workout.pdf', 'V-Taper-Phone.pdf').replace(
     '<a class="border" href="workout.zip" download>Download ZIP</a>', '')

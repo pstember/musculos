@@ -182,7 +182,7 @@ async function verify(browser) {
   // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
   const drawings = await p.evaluate(() => {
     const issues = [];
-    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),'Easy run','Progressive run','Mile repeats','On Off Ks','Glute bridge','Bird dog','Band pull-apart',...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
+    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),'Calf raise','Easy run','Progressive run','Mile repeats','On Off Ks','Glute bridge','Bird dog','Band pull-apart',...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
       if (!moves[name]) { issues.push(name+': no movement'); continue; }
       for (const m of moves[name].parts || [moves[name]]) {
         if (m.tips.length!==3 || m.tips.some(t => !t)) issues.push(name+': tips');
@@ -428,7 +428,27 @@ async function verify(browser) {
   assert.equal(await p.locator('#days .today').innerText(),'Wed');
   assert.deepEqual(await openOn(13),[1,6,0]);
   assert.deepEqual(await openOn(9,[1,2,3]),[1,2,3]);
-  assert.deepEqual(await openOn(30,[2,5,1]),[2,5,1]);
+  // Once the block is over, the page opens on its last day with the export.
+  assert.deepEqual(await openOn(30,[2,5,1]),[2,6,0]);
+  assert.equal(await read('#goNext'),'Export all results');
+  const last = p.waitForEvent('download');
+  await tap('#goNext');
+  const lastFile = await last;
+  assert.equal(lastFile.suggestedFilename(),'v-taper-log-2027-01-27.csv');
+  assert(fs.readFileSync(await lastFile.path(),'utf8').includes('"Date"'));
+  assert.deepEqual(await p.evaluate(() => [dateOf(0,0),dateOf(2,6)]),['2026-12-28','2027-01-17']);
+  // A finished or paused timer from yesterday does not hold the page on yesterday. A running one does.
+  const overnight = active => p.evaluate(on => {
+    localStorage.setItem('testNow',new Date(2026,11,29,21).getTime());
+    const at = new Date(2026,11,28,20).getTime(), idle = { active:false, since:0, elapsed:0, finished:false, part:0 };
+    localStorage.setItem('testNow',new Date(2026,11,29,6).getTime());
+    mem.pos=[0,0,1]; localStorage.setItem(storeKey,JSON.stringify(mem));
+    localStorage.setItem(timerKey,JSON.stringify({ timer:on?{...idle,active:true,since:at}:{...idle,elapsed:90,finished:true}, session:idle, isWarm:false, pos:[0,0,1], at }));
+  },active);
+  await overnight(false); await p.reload();
+  assert.equal(await p.evaluate(() => d),1);
+  await p.evaluate(() => { timer.elapsed=90; timer.finished=true; const n=new Date(2026,11,30,8).getTime(), old=Date.now; Date.now=()=>n; goToday(); Date.now=old; });
+  assert.equal(await p.evaluate(() => d),2);
   assert.deepEqual(await openOn(-3,[0,1,1]),[0,1,1]);
   await tap('#guide');
   await p.fill('#startDate','2027-01-06');
@@ -471,10 +491,22 @@ async function verify(browser) {
     'On Off Ks, Hip flexor stretch, Ankle rock, Bodyweight squat, Upper-back rotation, Open book']);
   assert.deepEqual(await p.evaluate(() => [0,1,2].map(wk => days.flatMap((_,n) => dayAt(wk,n).ex.filter(e => e.type==='run').map(e => names[n].slice(0,3)+' '+e.name+' '+e.reps)).join(', '))),[
     'Wed Short easy run Easy effort, Thu Long run 12 km, Fri Easy run 4 km, Sat Recovery run 6.5 km, Sun On Off Ks 8 km',
-    'Tue Progressive run 8 km, Wed Short easy run 7 km, Fri Long run 14 km, Sat Recovery run 7 km',
-    'Tue Mile repeats 8 km, Wed Short easy run 6 km, Fri Long run 16 km, Sat Recovery run 8 km']);
-  assert.equal(await p.evaluate(() => [1,2].every(wk => days.every((day,n) => day.ex.every((e,k) => e.type!=='run' || dayAt(wk,n).ex[k].type==='run')))),true);
-  assert.deepEqual(await p.evaluate(() => { const e=exAt(1,2,2); return [e.name,dose(e,1),effort(e,1).left,e.sec,exAt(2,2,2).name]; }),['Leg press','2 × 8–10',3,90,'Leg press']);
+    'Tue Easy run 7 km, Wed Progressive run 8 km, Fri Long run 14 km, Sat Recovery run 7 km',
+    'Tue Easy run 6 km, Wed Mile repeats 8 km, Fri Long run 16 km, Sat Recovery run 8 km']);
+  assert.deepEqual(await p.evaluate(() => [1,2,5].map(day => dayAt(1,day).ex.map(e => e.name+(e.optional?'?':'')).join(', '))),[
+    'Easy run, Suitcase carry, Cable Pallof press, Dead bug, Calf raise',
+    'Progressive run, Chest-supported row, Seated dumbbell press, Split squat, Rope face pull, Kettlebell EMOM?',
+    'Neutral-grip pulldown, Machine chest press, Seated cable row, Cable lateral raise, Reverse pec deck, Calf raise, Recovery run']);
+  assert.equal(await p.evaluate(() => { navigate(2,2,0); return $('warmup').innerText.includes('Chest-supported row'); }),true);
+  // A different rep target converts the weight instead of repeating it.
+  assert.deepEqual(await p.evaluate(() => {
+    const old = JSON.stringify(mem);
+    mem.prefs['swap-1-0-1']='Leg press'; mem.prefs['swap-1-2-3']='Leg press';
+    for (let z=0;z<3;z++) mem.sets['1-0-1~Leg press-'+z]='140|5';
+    navigate(1,2,3);
+    const x = [current().name,advice(current()).kg,document.querySelector('[data-load]').placeholder];
+    mem = JSON.parse(old); return x;
+  }),['Leg press',120,'–']);
   assert.deepEqual(await p.evaluate(() => dayAt(1,3).ex.filter(e => e.optional).map(e => e.name)),['Glute bridge','Bird dog','Band pull-apart']);
   await p.evaluate(() => navigate(1,3,0));
   assert.match(await read('#plan .counter'),/0 \/ 4 done/);
@@ -487,7 +519,30 @@ async function verify(browser) {
   assert.deepEqual(await openOn(1),[0,1,0]);
   assert.deepEqual(await openOn(7),[1,0,0]);
   assert.deepEqual(await openOn(20),[2,6,0]);
+  assert.equal(await p.evaluate(() => [0,1,2].every(wk => days.every((_,n) => !!dayAt(wk,n).warm===!!dayAt(wk,n).steps))),true);
   console.log('Passed the changed week 1.');
+  // The published page opens without a signal, and picks up a new version when there is one.
+  const http = require('http');
+  let version = 1;
+  const server = http.createServer((q,res) => {
+    const js = q.url.startsWith('/sw.js');
+    res.writeHead(200,{'content-type':js?'text/javascript':'text/html'});
+    res.end(js ? fs.readFileSync(path.join(__dirname,'../public/sw.js')) : pageHtml.replace('</title>',' v'+version+'</title>'));
+  });
+  await new Promise(up => server.listen(0,'127.0.0.1',up));
+  const apart = await browser.newContext(), solo = await apart.newPage();
+  await solo.goto('http://127.0.0.1:'+server.address().port+'/');
+  await solo.evaluate(() => navigator.serviceWorker.ready);
+  await solo.waitForFunction(() => navigator.serviceWorker.controller);
+  version = 2;
+  await solo.reload();
+  assert.match(await solo.title(),/v2$/);
+  await new Promise(down => { server.close(down); server.closeAllConnections(); });
+  await solo.reload();
+  assert.match(await solo.title(),/v2$/);
+  assert.equal(await solo.locator('#days button').count(),7);
+  await apart.close();
+  console.log('Passed opening without a signal.');
 
   for (const [width,height,bottom,top] of [
     [393,664,0,0],[393,700,0,0],[393,754,0,0],[393,852,34,59],

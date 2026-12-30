@@ -8,7 +8,7 @@ const swapsFor={
  'Incline dumbbell press':['Machine chest press','Push-up'],
  'Romanian deadlift':['Dumbbell Romanian deadlift'],
  'Dumbbell lateral raise':['Cable lateral raise'],
- 'Leg press':['Split squat'],
+ 'Split squat':['Leg press'],
  'Suitcase carry':['Side plank'],
  'Cable Pallof press':['Side plank'],
  'Chest-supported row':['Seated cable row','One-arm dumbbell row'],
@@ -43,7 +43,7 @@ const gauge={
  'Chest-supported row':{step:2,each:true},'Seated dumbbell press':{step:2,each:true},'Straight-arm pulldown':{step:2.5},
  'Rope face pull':{step:2.5},'Neutral-grip pulldown':{step:2.5},'Machine chest press':{step:2.5},'Seated cable row':{step:2.5},
  'Cable lateral raise':{step:1.25},'Reverse pec deck':{step:2.5},
- 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
+ 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Calf raise':{step:0,kind:'reps'},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
  'Dumbbell Romanian deadlift':{step:2,each:true},'One-arm dumbbell row':{step:2},'Standing dumbbell press':{step:2,each:true},
  'Dumbbell pullover':{step:2},'Bent-over rear raise':{step:1,each:true}
 };
@@ -86,20 +86,25 @@ const setText=(x,e)=>{
  const load=x.kg===null?'':kind==='bw'&&x.kg?(x.kg>0?'+':'−')+Math.abs(x.kg)+' kg':kind==='bw'?'':x.kg+' kg';
  return [load,x.reps===null?'':x.reps+(load?'':' reps')].filter(Boolean).join(' × ')||'body weight'
 };
-// The latest earlier session with results for the same exercise.
-function lastTime(name,week=w,day=d){
+// The latest earlier session with results for the same exercise. One with the same rep target is a better guide than a newer one without.
+function lastTime(name,week=w,day=d,reps=''){
+ let other=null;
  for(let n=week*7+day-1;n>=0;n--){
   const wk=Math.floor(n/7),dy=n%7;
   for(let k=0;k<dayAt(wk,dy).ex.length;k++){
    if(!options(wk,dy,k).includes(name))continue;
-   const sets=setsOf(logKey(wk,dy,k,name));
-   if(sets.length)return {wk,dy,k,sets,need:count(variant(wk,dy,k,name),wk)}
+   const sets=setsOf(logKey(wk,dy,k,name)),was=variant(wk,dy,k,name);
+   if(!sets.length)continue;
+   const found={wk,dy,k,sets,need:count(was,wk),was};
+   if(!reps||was.reps===reps)return found;
+   other??=found
   }
  }
- return null
+ return other
 }
+const target=reps=>{const r=reps.split('–').map(Number);return (r[0]+r.at(-1))/2};
 // Double progression: reach the top of the rep range in every set, then add the smallest step.
-function advice(e,last=lastTime(e.name)){
+function advice(e,last=lastTime(e.name,w,d,e.reps)){
  const g=gauge[e.name];
  if(!g||!last)return null;
  const loads=last.sets.map(x=>x.kg??(g.kind==='bw'?0:null)).filter(x=>x!==null);
@@ -107,20 +112,28 @@ function advice(e,last=lastTime(e.name)){
  if(g.kind==='load')return kg===null?null:{kg,text:`Stay at ${kilos(kg,e)} if you had to lean. Otherwise try the next bell.`};
  const reps=last.sets.filter(x=>x.reps!==null).map(x=>x.reps);
  const [lo,hi=lo]=e.reps.split('–').map(Number);
+ if(last.was&&last.was.reps!==e.reps&&g.step&&g.kind!=='bw'){
+  // A different rep target needs a different weight. Convert through the estimated 1RM and round down.
+  if(kg===null||!reps.length)return {kg:null,text:'Last time had a different rep target. Start light and leave the reps shown.'};
+  const max=Math.min(...last.sets.filter(x=>x.kg!==null&&x.reps!==null).map(x=>x.kg*(1+(x.reps+spareReps(last.was,last.wk))/30)));
+  if(!Number.isFinite(max))return {kg:null,text:'Last time had a different rep target. Start light and leave the reps shown.'};
+  const start=Math.max(g.step,Math.floor(max/(1+(target(e.reps)+spareReps(e))/30)/g.step+1e-6)*g.step);
+  return {kg:start,text:`That was for ${last.was.reps} reps. For ${e.reps} today, start at about ${kilos(start,e)} and adjust.`}
+ }
  if(!reps.length)return kg===null?null:{kg,text:`You used ${kilos(kg,e)}. Log your reps this time to get a suggestion.`};
  const top=reps.length>=last.need&&reps.every(r=>r>=hi);
  if(g.kind==='reps')return {kg:null,text:top?'You reached the top of the range. Take three seconds to lower on each rep.':`Aim for one more rep per set, up to ${hi}.`};
  if(kg===null)return {kg:null,text:'Log the weight this time to get a suggestion.'};
  if(!g.step)return {kg,text:`Stay at ${kilos(kg,e)}. Add a little only if every rep was fast.`};
- if(top){const up=Math.round((kg+g.step)*100)/100;return {kg:up,up:true,text:`Try ${kilos(up,e)}. You did ${hi} or more reps in every set. Stay at ${kilos(kg,e)} if you had fewer than two reps left.`}}
+ if(top){const up=Math.round((kg+g.step)*100)/100;return {kg:up,up:true,text:`Try ${kilos(up,e)}. You did ${hi} or more reps in every set. Stay at ${kilos(kg,e)} if you had fewer than ${spareReps(e)===3?'three':'two'} reps left.`}}
  if(reps.some(r=>r<lo))return {kg,text:`Stay at ${kilos(kg,e)}, or go lighter. First reach ${lo} reps in every set.`};
  return {kg,text:`Stay at ${kilos(kg,e)}. Aim for ${hi} reps in every set, then add weight.`}
 }
 
 // Set checklist with weight and reps.
 function setRows(e){
- const g=gauge[e.name],k=key(),a=mem.marks[k]||[],last=lastTime(e.name),tip=advice(e,last);
- const old=z=>last?.sets.find(x=>x.z===z)||{};
+ const g=gauge[e.name],k=key(),a=mem.marks[k]||[],last=lastTime(e.name,w,d,e.reps),tip=advice(e,last);
+ const old=z=>last?.was.reps===e.reps&&last.sets.find(x=>x.z===z)||{};
  const cell=(z,part,label,unit)=>{
   const v=readSet(k,z)[part],before=old(z)[part];
   return `<label class="cell"><input data-load="${z}" data-part-of="${part}" inputmode="${part==='kg'&&g.kind!=='bw'?'decimal':part==='kg'?'text':'numeric'}" autocomplete="off" enterkeyhint="done" maxlength="7" aria-label="Set ${z+1} ${label}" placeholder="${before??'–'}" value="${v??''}"><span>${unit}</span></label>`
@@ -164,7 +177,7 @@ function effort(e,week=w){
  if(!gauge[e.name]||gauge[e.name].kind==='load'||e.name==='Kettlebell swing')return null;
  const left=spareReps(e,week),word=left===3?'three':'two';
  if(!byMax.includes(e.name))return {left,line:`Finish each set with ${word} good reps left.`};
- const reps=e.reps.split('–').map(Number),mid=(reps[0]+reps.at(-1))/2,pct=Math.round(100/(1+(mid+left)/30)/5)*5;
+ const mid=target(e.reps),pct=Math.round(100/(1+(mid+left)/30)/5)*5;
  return {pct,left,line:`Use about ${pct}% of your 1RM. You should finish each set with ${word} good reps left.`}
 }
 
@@ -176,7 +189,7 @@ function restLine(e){
 }
 // Warm-up steps for the day, below the plan.
 function renderWarmup(){
- const own=dayAt(w,d).steps,first=own&&exAt(w,d,0),steps=own&&[...own,[first.name,'light sets',prepText(first),first.name]];
+ const own=dayAt(w,d).steps,first=own&&exercises().find(e=>e.type==='lift'),steps=own&&[...own,[first.name,'light sets',prepText(first),first.name]];
  $('warmup').hidden=!steps;
  if(!steps)return;
  $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${dayAt(w,d).warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
@@ -208,10 +221,15 @@ function startDate(){
  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(mem.prefs.start??firstMonday);
  return m?midnight(new Date(+m[1],m[2]-1,+m[3])):null
 }
+const dayNumber=()=>{const from=startDate();return from?Math.round((today()-from)/864e5):null};
+// The calendar date of a day in the plan, for the export.
+function dateOf(week,day){
+ const x=startDate();if(!x)return '';
+ x.setDate(x.getDate()+week*7+day);return isoDate(x)
+}
 function todaySlot(){
- const from=startDate();
- if(!from)return null;
- const n=Math.round((today()-from)/864e5);
+ const n=dayNumber();
+ if(n===null)return null;
  return n>=0&&n<21?{w:Math.floor(n/7),d:n%7}:null
 }
 const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()];
@@ -219,11 +237,12 @@ const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan',
 const settled=(k,day=d,week=w)=>!!dayAt(week,day).ex[k].optional||done(k,day,week);
 const firstOpen=(week,day)=>Math.max(0,dayAt(week,day).ex.findIndex((_,k)=>!settled(k,day,week)));
 let seenDay='';
-// Open on today, but never move away from a running timer or an open dialog.
+// Open on today, or on the last day once the block is over. Never leave a running timer or an open dialog.
+// Paused and finished timers from an earlier day do not hold the page back.
 function goToday(first=false){
- const now=isoDate(today()),t=todaySlot();
+ const now=isoDate(today()),t=dayNumber()>20?{w:2,d:6}:todaySlot();
  if(now===seenDay&&!first)return;
- if(!first&&(timer.active||timer.elapsed||session.active||session.elapsed||$('modal').open))return;
+ if(!first&&(timer.active||session.active||$('modal').open))return;
  seenDay=now;
  if(!t||t.w===w&&t.d===d)return;
  w=t.w;d=t.d;i=firstOpen(w,d);
@@ -245,7 +264,8 @@ function restoreTimers(){
   if(!v)return false;
   const [wk,dy,ex]=v.pos,age=Date.now()-v.at;
   const ok=t=>t&&typeof t.active==='boolean'&&Number.isFinite(t.elapsed)&&Number.isFinite(t.since);
-  if(!(age>=0&&age<keepFor)||!weeks[wk]||!days[dy]||!dayAt(wk,dy).ex[ex]||!ok(v.timer)||!ok(v.session)||v.isWarm&&!dayAt(wk,dy).warm){localStorage.removeItem(timerKey);return false}
+  const stale=!v.timer?.active&&!v.session?.active&&isoDate(midnight(v.at))!==isoDate(today());
+  if(stale||!(age>=0&&age<keepFor)||!weeks[wk]||!days[dy]||!dayAt(wk,dy).ex[ex]||!ok(v.timer)||!ok(v.session)||v.isWarm&&!dayAt(wk,dy).warm){localStorage.removeItem(timerKey);return false}
   [w,d,i]=[wk,dy,ex];timer={...blank(),...v.timer};session={...blank(),...v.session};isWarm=!!v.isWarm;
   return true
  }catch{return false}

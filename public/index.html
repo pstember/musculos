@@ -268,7 +268,7 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 .metrics.four strong{font-size:25px}
 
 /* Offer the next exercise once this one is done */
-.nextup{margin-top:12px}.nextup button{width:100%;min-height:50px;font-size:15px;gap:8px}
+.nextup{margin-top:12px}.nextup button{width:100%;min-height:50px;font-size:15px;gap:8px}.nextup .link{min-height:44px;justify-content:center;margin-top:4px}
 .nextup p{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 10px;font-weight:650;color:var(--lime)}.nextup p .icon{width:18px;height:18px}
 
 /* The phone layout keeps the plan and current lift in one continuous page. */
@@ -470,7 +470,6 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
   <div class="brand"><svg viewBox="0 0 48 34" width="42" height="32" aria-hidden="true"><path fill="currentColor" d="M1 2h10l9 17L32 2h6L19 30zM16 2h10l-6 10zM41 2h7L26 33h-7z"/></svg>V-TAPER</div>
   <span class="subbrand">HYBRID TRAINING</span>
   <div class="toRight"></div>
-<a class="pdf" href="workout.pdf" aria-label="Open workout PDF" title="Workout PDF">PDF</a>
   <button id="guide" class="bare" aria-label="Programme guide"><i data-icon="book"></i><span>Guide</span></button>
   <button id="sound" class="bare" aria-label="Timer sounds"></button>
   <button class="border" id="logbook" aria-label="Logbook"><i data-icon="notebook"></i><span>Logbook</span></button>
@@ -564,7 +563,7 @@ const days=[
  run('Recovery run','Short & easy','Use your familiar recovery distance and keep it relaxed. Shorten it or walk if your legs feel heavy after Friday.') ]},
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
-const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
+const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
 // Short warm-up by session: name, amount, how, drawing. The first lift's warm-up sets are added as the last step.
 const warmSteps={
  0:[['Bike, rower or brisk walk','3 min','Finish slightly out of breath.',''],['Bodyweight squats','10','Go a little deeper each time.','Bodyweight squat']],
@@ -843,6 +842,10 @@ Object.assign(moves,{
  p:[{h:[86,107],t:2,a:akimbo(86,107),l:[112,184,1],m:[52,178,1],ga:40},{h:[84,142],t:4,a:akimbo(84,142),l:[112,184,1],m:[52,178,1],ga:55}],
  draw:J=>sheet(J,{back:floor()}),
  tips:['Take a long step forward. Stand near a wall if you wobble.','Drop straight down, like a lift. Keep most of your weight on your front foot.','Pushing off your back leg, or your front knee falling inwards.']},
+'Calf raise':{v:'s',at:['Heels down','Rise onto your toes'],track:'hip',
+ p:[{h:[98,101],t:1,a:[118,72,139,62],l:[98,184,1]},{h:[103,92],t:1,a:[122,66,141,56],l:[98,175,1],fa:38}],
+ draw:J=>sheet(J,{back:floor()+box(144,-20,14,212,'mv-seat',0)}),
+ tips:['Stand near a wall and rest your fingertips on it. Feet hip width.','Rise as high as you can and pause for one second. Take three seconds to lower.','Bouncing, or rolling onto your little toes. Stop if your Achilles hurts.']},
 'Leg press':{v:'s',at:['Legs long, knees soft','Knees to about 90°'],track:'f',
  p:[{h:[62,150],t:-42,a:[38,140,60,158],l:[128,103,1],fa:-52},{h:[62,150],t:-42,a:[38,140,60,158],l:[106,118,1],fa:-52}],
  draw:J=>sheet(J,{back:floor()+pad([48,168],[8,124])+pad([52,170],[80,170])+post([60,176],[60,190])+post([92,150],[176,92]),front:pad(at(J.f,-4,-20),at(J.f,20,13),9)}),
@@ -955,7 +958,7 @@ const swapsFor={
  'Incline dumbbell press':['Machine chest press','Push-up'],
  'Romanian deadlift':['Dumbbell Romanian deadlift'],
  'Dumbbell lateral raise':['Cable lateral raise'],
- 'Leg press':['Split squat'],
+ 'Split squat':['Leg press'],
  'Suitcase carry':['Side plank'],
  'Cable Pallof press':['Side plank'],
  'Chest-supported row':['Seated cable row','One-arm dumbbell row'],
@@ -990,7 +993,7 @@ const gauge={
  'Chest-supported row':{step:2,each:true},'Seated dumbbell press':{step:2,each:true},'Straight-arm pulldown':{step:2.5},
  'Rope face pull':{step:2.5},'Neutral-grip pulldown':{step:2.5},'Machine chest press':{step:2.5},'Seated cable row':{step:2.5},
  'Cable lateral raise':{step:1.25},'Reverse pec deck':{step:2.5},
- 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
+ 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Calf raise':{step:0,kind:'reps'},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
  'Dumbbell Romanian deadlift':{step:2,each:true},'One-arm dumbbell row':{step:2},'Standing dumbbell press':{step:2,each:true},
  'Dumbbell pullover':{step:2},'Bent-over rear raise':{step:1,each:true}
 };
@@ -1033,20 +1036,25 @@ const setText=(x,e)=>{
  const load=x.kg===null?'':kind==='bw'&&x.kg?(x.kg>0?'+':'−')+Math.abs(x.kg)+' kg':kind==='bw'?'':x.kg+' kg';
  return [load,x.reps===null?'':x.reps+(load?'':' reps')].filter(Boolean).join(' × ')||'body weight'
 };
-// The latest earlier session with results for the same exercise.
-function lastTime(name,week=w,day=d){
+// The latest earlier session with results for the same exercise. One with the same rep target is a better guide than a newer one without.
+function lastTime(name,week=w,day=d,reps=''){
+ let other=null;
  for(let n=week*7+day-1;n>=0;n--){
   const wk=Math.floor(n/7),dy=n%7;
   for(let k=0;k<dayAt(wk,dy).ex.length;k++){
    if(!options(wk,dy,k).includes(name))continue;
-   const sets=setsOf(logKey(wk,dy,k,name));
-   if(sets.length)return {wk,dy,k,sets,need:count(variant(wk,dy,k,name),wk)}
+   const sets=setsOf(logKey(wk,dy,k,name)),was=variant(wk,dy,k,name);
+   if(!sets.length)continue;
+   const found={wk,dy,k,sets,need:count(was,wk),was};
+   if(!reps||was.reps===reps)return found;
+   other??=found
   }
  }
- return null
+ return other
 }
+const target=reps=>{const r=reps.split('–').map(Number);return (r[0]+r.at(-1))/2};
 // Double progression: reach the top of the rep range in every set, then add the smallest step.
-function advice(e,last=lastTime(e.name)){
+function advice(e,last=lastTime(e.name,w,d,e.reps)){
  const g=gauge[e.name];
  if(!g||!last)return null;
  const loads=last.sets.map(x=>x.kg??(g.kind==='bw'?0:null)).filter(x=>x!==null);
@@ -1054,20 +1062,28 @@ function advice(e,last=lastTime(e.name)){
  if(g.kind==='load')return kg===null?null:{kg,text:`Stay at ${kilos(kg,e)} if you had to lean. Otherwise try the next bell.`};
  const reps=last.sets.filter(x=>x.reps!==null).map(x=>x.reps);
  const [lo,hi=lo]=e.reps.split('–').map(Number);
+ if(last.was&&last.was.reps!==e.reps&&g.step&&g.kind!=='bw'){
+  // A different rep target needs a different weight. Convert through the estimated 1RM and round down.
+  if(kg===null||!reps.length)return {kg:null,text:'Last time had a different rep target. Start light and leave the reps shown.'};
+  const max=Math.min(...last.sets.filter(x=>x.kg!==null&&x.reps!==null).map(x=>x.kg*(1+(x.reps+spareReps(last.was,last.wk))/30)));
+  if(!Number.isFinite(max))return {kg:null,text:'Last time had a different rep target. Start light and leave the reps shown.'};
+  const start=Math.max(g.step,Math.floor(max/(1+(target(e.reps)+spareReps(e))/30)/g.step+1e-6)*g.step);
+  return {kg:start,text:`That was for ${last.was.reps} reps. For ${e.reps} today, start at about ${kilos(start,e)} and adjust.`}
+ }
  if(!reps.length)return kg===null?null:{kg,text:`You used ${kilos(kg,e)}. Log your reps this time to get a suggestion.`};
  const top=reps.length>=last.need&&reps.every(r=>r>=hi);
  if(g.kind==='reps')return {kg:null,text:top?'You reached the top of the range. Take three seconds to lower on each rep.':`Aim for one more rep per set, up to ${hi}.`};
  if(kg===null)return {kg:null,text:'Log the weight this time to get a suggestion.'};
  if(!g.step)return {kg,text:`Stay at ${kilos(kg,e)}. Add a little only if every rep was fast.`};
- if(top){const up=Math.round((kg+g.step)*100)/100;return {kg:up,up:true,text:`Try ${kilos(up,e)}. You did ${hi} or more reps in every set. Stay at ${kilos(kg,e)} if you had fewer than two reps left.`}}
+ if(top){const up=Math.round((kg+g.step)*100)/100;return {kg:up,up:true,text:`Try ${kilos(up,e)}. You did ${hi} or more reps in every set. Stay at ${kilos(kg,e)} if you had fewer than ${spareReps(e)===3?'three':'two'} reps left.`}}
  if(reps.some(r=>r<lo))return {kg,text:`Stay at ${kilos(kg,e)}, or go lighter. First reach ${lo} reps in every set.`};
  return {kg,text:`Stay at ${kilos(kg,e)}. Aim for ${hi} reps in every set, then add weight.`}
 }
 
 // Set checklist with weight and reps.
 function setRows(e){
- const g=gauge[e.name],k=key(),a=mem.marks[k]||[],last=lastTime(e.name),tip=advice(e,last);
- const old=z=>last?.sets.find(x=>x.z===z)||{};
+ const g=gauge[e.name],k=key(),a=mem.marks[k]||[],last=lastTime(e.name,w,d,e.reps),tip=advice(e,last);
+ const old=z=>last?.was.reps===e.reps&&last.sets.find(x=>x.z===z)||{};
  const cell=(z,part,label,unit)=>{
   const v=readSet(k,z)[part],before=old(z)[part];
   return `<label class="cell"><input data-load="${z}" data-part-of="${part}" inputmode="${part==='kg'&&g.kind!=='bw'?'decimal':part==='kg'?'text':'numeric'}" autocomplete="off" enterkeyhint="done" maxlength="7" aria-label="Set ${z+1} ${label}" placeholder="${before??'–'}" value="${v??''}"><span>${unit}</span></label>`
@@ -1111,7 +1127,7 @@ function effort(e,week=w){
  if(!gauge[e.name]||gauge[e.name].kind==='load'||e.name==='Kettlebell swing')return null;
  const left=spareReps(e,week),word=left===3?'three':'two';
  if(!byMax.includes(e.name))return {left,line:`Finish each set with ${word} good reps left.`};
- const reps=e.reps.split('–').map(Number),mid=(reps[0]+reps.at(-1))/2,pct=Math.round(100/(1+(mid+left)/30)/5)*5;
+ const mid=target(e.reps),pct=Math.round(100/(1+(mid+left)/30)/5)*5;
  return {pct,left,line:`Use about ${pct}% of your 1RM. You should finish each set with ${word} good reps left.`}
 }
 
@@ -1123,7 +1139,7 @@ function restLine(e){
 }
 // Warm-up steps for the day, below the plan.
 function renderWarmup(){
- const own=dayAt(w,d).steps,first=own&&exAt(w,d,0),steps=own&&[...own,[first.name,'light sets',prepText(first),first.name]];
+ const own=dayAt(w,d).steps,first=own&&exercises().find(e=>e.type==='lift'),steps=own&&[...own,[first.name,'light sets',prepText(first),first.name]];
  $('warmup').hidden=!steps;
  if(!steps)return;
  $('warmup').innerHTML=`<div class="listhead row"><h2>Warm-up</h2><span class="counter">${dayAt(w,d).warm} min</span></div><ol>${steps.map(([name,amount,how,move])=>{
@@ -1155,10 +1171,15 @@ function startDate(){
  const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(mem.prefs.start??firstMonday);
  return m?midnight(new Date(+m[1],m[2]-1,+m[3])):null
 }
+const dayNumber=()=>{const from=startDate();return from?Math.round((today()-from)/864e5):null};
+// The calendar date of a day in the plan, for the export.
+function dateOf(week,day){
+ const x=startDate();if(!x)return '';
+ x.setDate(x.getDate()+week*7+day);return isoDate(x)
+}
 function todaySlot(){
- const from=startDate();
- if(!from)return null;
- const n=Math.round((today()-from)/864e5);
+ const n=dayNumber();
+ if(n===null)return null;
  return n>=0&&n<21?{w:Math.floor(n/7),d:n%7}:null
 }
 const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][x.getMonth()];
@@ -1166,11 +1187,12 @@ const niceDate=x=>names[(x.getDay()+6)%7].slice(0,3)+' '+x.getDate()+' '+['Jan',
 const settled=(k,day=d,week=w)=>!!dayAt(week,day).ex[k].optional||done(k,day,week);
 const firstOpen=(week,day)=>Math.max(0,dayAt(week,day).ex.findIndex((_,k)=>!settled(k,day,week)));
 let seenDay='';
-// Open on today, but never move away from a running timer or an open dialog.
+// Open on today, or on the last day once the block is over. Never leave a running timer or an open dialog.
+// Paused and finished timers from an earlier day do not hold the page back.
 function goToday(first=false){
- const now=isoDate(today()),t=todaySlot();
+ const now=isoDate(today()),t=dayNumber()>20?{w:2,d:6}:todaySlot();
  if(now===seenDay&&!first)return;
- if(!first&&(timer.active||timer.elapsed||session.active||session.elapsed||$('modal').open))return;
+ if(!first&&(timer.active||session.active||$('modal').open))return;
  seenDay=now;
  if(!t||t.w===w&&t.d===d)return;
  w=t.w;d=t.d;i=firstOpen(w,d);
@@ -1192,7 +1214,8 @@ function restoreTimers(){
   if(!v)return false;
   const [wk,dy,ex]=v.pos,age=Date.now()-v.at;
   const ok=t=>t&&typeof t.active==='boolean'&&Number.isFinite(t.elapsed)&&Number.isFinite(t.since);
-  if(!(age>=0&&age<keepFor)||!weeks[wk]||!days[dy]||!dayAt(wk,dy).ex[ex]||!ok(v.timer)||!ok(v.session)||v.isWarm&&!dayAt(wk,dy).warm){localStorage.removeItem(timerKey);return false}
+  const stale=!v.timer?.active&&!v.session?.active&&isoDate(midnight(v.at))!==isoDate(today());
+  if(stale||!(age>=0&&age<keepFor)||!weeks[wk]||!days[dy]||!dayAt(wk,dy).ex[ex]||!ok(v.timer)||!ok(v.session)||v.isWarm&&!dayAt(wk,dy).warm){localStorage.removeItem(timerKey);return false}
   [w,d,i]=[wk,dy,ex];timer={...blank(),...v.timer};session={...blank(),...v.session};isWarm=!!v.isWarm;
   return true
  }catch{return false}
@@ -1240,6 +1263,7 @@ function progressView(){
 // The dates of this block and the days that differ from the usual week.
 // Week 1 (28 December): Monday missed, no gym from Friday to Sunday. The plan still ends on 17 January.
 // Runs follow the distances in Philippe's running app. The whole block is at about 2,800 m.
+days.forEach((day,n)=>day.steps=warmSteps[n]);
 const firstMonday='2026-12-28';
 const from=(day,name,extra={})=>({...days[day].ex.find(e=>e.name===name),...extra});
 const floorWork=(name,reps,sec)=>({name,type:'lift',sets:2,sec,...spare[name],reps});
@@ -1258,9 +1282,17 @@ const circuit=[
  from(3,'Open book',{sec:15})
 ].map(e=>({...e,optional:true}));
 const circuitTip='Only if you feel like it. Do one round, about 8 minutes, moving slowly. Go round again if it feels good. If you run too, do this after the run. Stop if anything hurts.';
-// Weeks 2 and 3: legs twice a week, so a missed Monday costs less. Three reps left keeps Friday's run safe.
-const legsAgain={...days[2],ex:days[2].ex.map(e=>e.name==='Straight-arm pulldown'?{...e,name:'Leg press',...spare['Leg press'],reps:'8–10',sec:90,left:3}:e),
- tip:'The leg press is light on purpose. It keeps your legs strong without tiring them before Friday. '+days[2].tip};
+// Weeks 2 and 3. Tuesday is the easy run, so Monday's squats have a day to settle. Wednesday takes the hard run, before two days without one.
+const slowReps=(name,reps,extra={})=>({name,type:'lift',sets:2,sec:45,left:3,...extra,reps});
+const calves=slowReps('Calf raise','12–15',{cue:'Both feet, no weight. Slow on the way down. Skip this if your calves are sore from running.',p:'calves',s:'tibialis'});
+const easyTuesday=km=>withRun({...days[1],tip:'Keep this run easy, so you are fresh for tomorrow’s hard one. Core comes after it.',ex:[...days[1].ex,calves]},runOf('Easy run',km,easyCue));
+// The run leads on Wednesday. The circuit is optional: it is a hard running day and Friday is the long run.
+function hardWednesday(r){
+ const [run]=withRun(days[2],r).ex.filter(e=>e.type==='run');
+ const gym=days[2].ex.filter(e=>e.type!=='run').map(e=>e.name==='Straight-arm pulldown'?slowReps('Split squat','8–10',{...spare['Split squat'],sec:75}):e.type==='emom'?{...e,optional:true}:e);
+ return {...days[2],title:'Hard run & full body',meta:['30–40 min',r.name+', '+r.reps],ex:[run,...gym],
+  tip:'Run first. Eat, and lift a few hours later if you can. The split squats are light on purpose. The circuit is optional: skip it if your legs are tired, as Friday is the long run.'}
+}
 // Optional wake-up moves for Thursday.
 const wakeUp=(name,reps,cue,p,s,extra={})=>({name,type:'lift',sets:2,reps,sec:30,cue,p,s,optional:true,...extra});
 const lightDay={...days[3],tip:'Finished early or feeling fresh? Add the three optional moves at the end, about 6 minutes. They should wake you up, not tire you, so skip them if your legs feel heavy. '+days[3].tip,
@@ -1269,13 +1301,14 @@ const lightDay={...days[3],tip:'Finished early or feeling fresh? Add the three o
   wakeUp('Bird dog','6','Reach one arm forward and the opposite leg back. Keep your back flat and still.','abs lumbar','glutes shoulders',{side:true}),
   wakeUp('Band pull-apart','12','Hold a light band in front of you with straight arms. Pull it apart until it touches your chest. No band? Skip this one.','rear upper','traps')
  ]};
-const usualWeek=(tuesday,wed,long,sat)=>({
- 1:withRun(days[1],tuesday),2:withRun(legsAgain,runOf('Short easy run',wed,easyCue)),3:lightDay,
- 4:withRun(days[4],runOf('Long run',long,'Easy effort all the way. '+byBreath)),5:withRun(days[5],runOf('Recovery run',sat,easyCue))
+const usualWeek=(tuesday,hard,long,sat)=>({
+ 1:easyTuesday(tuesday),2:hardWednesday(hard),3:lightDay,
+ 4:withRun(days[4],runOf('Long run',long,'Easy effort all the way. '+byBreath)),5:withRun({...days[5],ex:[...days[5].ex.slice(0,-1),calves,...days[5].ex.slice(-1)]},runOf('Recovery run',sat,easyCue)),
+ 6:{...days[6],tip:'Take the day off. Eat well and sleep. Export your results from the Logbook as a backup.'}
 });
 const changes={
-1:usualWeek(runOf('Progressive run',8,appCue),7,14,7),
-2:{...usualWeek(runOf('Mile repeats',8,appCue),6,16,8),0:{...days[0],tip:'Mile repeats are tomorrow, so stop one rep earlier on squats and deadlifts. '+days[0].tip}},
+1:usualWeek(7,runOf('Progressive run',8,appCue),14,7),
+2:{...usualWeek(6,runOf('Mile repeats',8,appCue),16,8),6:{...days[6],tip:'That is the end of this block. Export your results: they are the starting point for your next plan.'}},
 0:{
  0:{title:'Rest day',meta:['Optional mobility'],ex:circuit,tip:circuitTip+' Your first session is tomorrow, so pack your gear tonight.'},
  6:{title:'Faster run',meta:['Optional mobility','On Off Ks, 8 km'],tip:'Make this an easy run if Thursday is still in your legs, or if Monday is a gym day. The mobility is optional.',ex:[runOf('On Off Ks',8,appCue),...circuit]},
@@ -1286,15 +1319,14 @@ const changes={
   tip:'The kettlebell circuit is out because your legs worked hard yesterday. Lift first, then run short and very easy.',
   ex:[from(2,'Chest-supported row'),from(2,'Seated dumbbell press'),from(2,'Straight-arm pulldown'),from(2,'Rope face pull'),from(1,'Suitcase carry'),from(1,'Cable Pallof press'),from(2,'Short easy run')]},
  3:{title:'Long run & upper body',meta:['25 min gym','Long run, 12 km'],
-  tip:'Slept badly, or breathing hard on the stairs? Skip the run and only lift. Otherwise run first, eat something, then lift. Legs and rows are left out on purpose. Sauna is fine afterwards, but skip the cold plunge on a lifting day.',
-  ex:[runOf('Long run',12,'Run it easy, without the faster parts. Expect 6:30–7:15 per km at this altitude. Check yourself after 2 km: if you cannot talk in full sentences, walk for a minute, then turn it into 6–8 km.'),
+  tip:'Slept badly, or breathing hard on the stairs? Lift today and move the 12 km to Saturday. Otherwise run first, eat something, then lift. Legs and rows are left out on purpose. Sauna is fine afterwards, but skip the cold plunge on a lifting day.',
+  ex:[runOf('Long run',12,'Run it easy, without the faster parts. Expect 6:30–7:15 per km at this altitude. Check yourself after 2 km: if you cannot talk in full sentences, stop and move this run to Saturday.'),
    from(5,'Neutral-grip pulldown'),from(5,'Machine chest press'),from(5,'Cable lateral raise')]},
  4:{title:'Easy day',meta:['5–8 min mobility','Easy run, 4 km'],tip:'All optional. The 4 km is the second half of Wednesday’s run. It is the easiest one to skip if you are tired or travelling.',
   ex:[runOf('Easy run',4,easyCue),from(4,'Ankle rock'),from(4,'Hip flexor stretch'),from(4,'Upper-back rotation')].map(e=>({...e,optional:true}))},
  5:{title:'Run & floor work',meta:['15 min','Recovery run, 6.5 km'],tip:'No gym needed. Run in the morning, then do two easy rounds of floor work. For fresher legs on Monday, trade runs with Sunday: the faster one today and this one tomorrow.',
   ex:[runOf('Recovery run',6.5,easyCue),floorWork('Push-up','8–12',60),floorWork('Side plank','20 sec',30),from(1,'Dead bug')]}
 }};
-days.forEach((day,n)=>day.steps=warmSteps[n]);
 const dayAt=(week,day)=>changes[week]?.[day]||days[day];
 const isRest=(day=d,week=w)=>!dayAt(week,day).ex.length;
 
@@ -1527,7 +1559,11 @@ function render(){
  const x=dayAt(w,d),off=isRest();
  renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;if(off){stopMove();saveTimers()}
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
- if(off){const [nw,nd]=d<6?[w,d+1]:[(w+1)%3,0];$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goNext" class="solid">'+(d<6?'See '+names[nd]:w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goNext').onclick=()=>navigate(nw,nd,0);return}
+ if(off){
+  const over=w===2&&d===6,[nw,nd]=d<6?[w,d+1]:[w+1,0];
+  $('sunday').innerHTML=ic(over?'check':'moon')+'<h2>'+(over?'Block complete':'Time to recover')+'</h2><p>'+x.tip+'</p><button id="goNext" class="solid">'+(over?'Export all results':d<6?'See '+names[nd]:'Start week '+(w+2))+'</button>';
+  $('goNext').onclick=()=>over?exportCsv():navigate(nw,nd,0);return
+ }
  $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
  plan();renderWarmup();renderExercise();drawSession();drawClock()
 }
@@ -1573,7 +1609,11 @@ function openLog(single){
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
  $('import').onclick=()=>{commit();$('importFile').click()};
  $('importFile').onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)readImport(file)};
- $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts']];
+ $('export').onclick=()=>{commit();exportCsv()}
+}
+// Every logged set in all weeks, with real dates, for a backup or the next plan.
+function exportCsv(){
+ let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts','Date']];
  for(let a=0;a<3;a++)names.map((_,b)=>dayAt(a,b)).forEach((day,b)=>day.ex.forEach((_,c)=>options(a,b,c).forEach(name=>{
  const ex=variant(a,b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
  // List a swap only if it is selected or holds results.
@@ -1581,16 +1621,16 @@ function openLog(single){
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start??firstMonday])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start??firstMonday,dateOf(a,b)])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log-'+isoDate(today())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 $('logbook').onclick=()=>openLog(false);
-$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start??firstMonday)+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
- '<h3>This block</h3><p>Week 1 is different. Monday’s session moves to Tuesday, Wednesday mixes upper body and core, Thursday pairs the long run with a short gym session, and Friday to Sunday need no gym. Weeks 2 and 3 add a light leg press on Wednesday and three optional wake-up moves on Thursday. The plan finishes on 17 January.</p>'+
+$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start??firstMonday)+'"></label><h3>Without a signal</h3><p>Open this page once with a signal. After that it also opens without one, with your plan and results.</p><p>The PDF shows the original plan, before the changes made for this block.</p><div class="tools"><a class="border" href="workout.pdf">Original plan (PDF)</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
+ '<h3>This block</h3><p>Week 1 is different: Monday’s session moves to Tuesday, Wednesday mixes upper body and core, Thursday pairs the long run with a short gym session, and Friday to Sunday need no gym. In weeks 2 and 3, Tuesday’s run is easy and Wednesday’s is hard. Wednesday adds light split squats, and its circuit is optional. Tuesday and Saturday add calf raises. The block finishes on 17 January.</p>'+
  '<h3>Monday’s 55 minutes</h3><p>0–8 warm-up · 8–16 cleans · 16–26 front squats · 26–41 alternate pull-ups and presses · 41–49 Romanian deadlifts · 49–55 lateral raises.</p><p>If Tuesday is a hard run, keep Monday’s squats to two sets and skip deadlifts if needed. Cut a press or squat set if time runs short.</p>'+
- '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
+ '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. It is optional in this block. Skip it when your legs feel heavy.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
  '<h3>Machine taken?</h3><p>Tap Swap next to the exercise name. The swap applies to that day only and keeps its own results.</p>'+
  '<h3>How heavy?</h3><p>1RM is the most you could lift once. Most people do not know theirs, so go by the reps left. If you could do more than the reps shown as left, add weight. If you could do fewer, take some off. The percentages are estimates.</p>'+
@@ -1610,6 +1650,7 @@ const practice = {
   'Hang power clean':'5 reps with just the bar. Then 2 reps at 50% of your working weight, 2 at 70% and 2 at 85%.',
   'Front squat':'5 reps at 50% of your working weight, then 3 at 75%.',
   'Leg press':'8 reps at 50% of your working weight.',
+  'Split squat':'5 easy reps each side, holding a wall.',
   'Strict pull-up':'5 easy reps with a band, or 5 light pulldowns.',
   'Incline dumbbell press':'8 reps at 50% of your working weight.',
   'Romanian deadlift':'5 reps at 60% of your working weight.',
@@ -1682,7 +1723,7 @@ function checkPrep(){
 function markSet(n){
  const a=mem.marks[key()]||[];
  a[n]=!a[n];mem.marks[key()]=a;
- if(a[n])carryLoad(n)
+ if(a[n]){carryLoad(n);navigator.storage?.persist?.().catch(()=>{})}
  persist();renderSets();plan();drawQuick();
 
 }
@@ -1695,7 +1736,7 @@ function nextUp(){
 function nextControl(){
  if(!done(i))return '';
  const k=nextUp();
- if(k<0)return `<div class="nextup"><p>${ic('check')}Session complete</p><button id="nextUp" class="border">Back to plan</button></div>`;
+ if(k<0)return `<div class="nextup"><p>${ic('check')}Session complete</p><button id="nextUp" class="border">Back to plan</button><button id="backup" class="link">Export all results</button></div>`;
  const e=exAt(w,d,k);
  return `<div class="nextup"><button id="nextUp" class="solid">${e.optional?'Optional':'Next'}: ${e.name}${ic('next')}</button></div>`
 }
@@ -1753,6 +1794,7 @@ document.addEventListener('click',ev=>{
  if(b.dataset.set!=null)markSet(Number(b.dataset.set));
  if(b.id==='prepSet')checkPrep();
  if(b.id==='nextUp')goNext();
+ if(b.id==='backup')exportCsv();
 });
 // Redrawing a control removes the focused button. Put keyboard focus back on its replacement.
 let refocus;
@@ -1964,6 +2006,8 @@ soundIcon();render();
 if(timer.active||session.active){awake();document.addEventListener('pointerdown',initSound,{once:true})}
 setInterval(()=>{if(timer.active||session.active)tick()},125);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();awake();goToday()}});
+// Offline copy, only on the published site or a local server.
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 <!-- Embedded assets: adapted MIT body paths from react-native-body-highlighter, Inter and Barlow Condensed under the SIL OFL.
 anatomy

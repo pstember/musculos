@@ -52,7 +52,7 @@ const days=[
  run('Recovery run','Short & easy','Use your familiar recovery distance and keep it relaxed. Shorten it or walk if your legs feel heavy after Friday.') ]},
 {title:'Full rest day',meta:[],ex:[],tip:'Take the day off. Eat well, hydrate and give yourself time to recover before the next training week.'}
 ];
-const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles. The kettlebell circuit is three rounds.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
+const weeks=['Use two sets per strength exercise and finish with three good reps left. Keep four easy clean doubles.','Use the listed sets if you feel recovered. Keep two reps in reserve and your usual running mileage. Do up to four circuit rounds.','Add a rep within the range or a little weight at the top. Keep two reps in reserve. Keep cleans fast and repeat the circuit at the same effort.'];
 // Short warm-up by session: name, amount, how, drawing. The first lift's warm-up sets are added as the last step.
 const warmSteps={
  0:[['Bike, rower or brisk walk','3 min','Finish slightly out of breath.',''],['Bodyweight squats','10','Go a little deeper each time.','Bodyweight squat']],

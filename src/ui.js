@@ -143,7 +143,11 @@ function render(){
  const x=dayAt(w,d),off=isRest();
  renderNav();persist();$('daytitle').textContent=x.title;$('app').hidden=off;$('sunday').hidden=!off;$('tip').hidden=off;$('session').hidden=off;if(off){stopMove();saveTimers()}
  $('meta').innerHTML=x.meta.map((t,j)=>`<span class="metaItem">${ic(!j?'clock':t.includes('swim')?'water':'run')}${t}</span>`).join('');
- if(off){const [nw,nd]=d<6?[w,d+1]:[(w+1)%3,0];$('sunday').innerHTML=ic('moon')+'<h2>Time to recover</h2><p>'+x.tip+'</p><button id="goNext" class="solid">'+(d<6?'See '+names[nd]:w<2?'Start week '+(w+2):'Restart from week 1')+'</button>';$('goNext').onclick=()=>navigate(nw,nd,0);return}
+ if(off){
+  const over=w===2&&d===6,[nw,nd]=d<6?[w,d+1]:[w+1,0];
+  $('sunday').innerHTML=ic(over?'check':'moon')+'<h2>'+(over?'Block complete':'Time to recover')+'</h2><p>'+x.tip+'</p><button id="goNext" class="solid">'+(over?'Export all results':d<6?'See '+names[nd]:'Start week '+(w+2))+'</button>';
+  $('goNext').onclick=()=>over?exportCsv():navigate(nw,nd,0);return
+ }
  $('tip').innerHTML=ic('info')+'<span>'+x.tip+'</span>';
  plan();renderWarmup();renderExercise();drawSession();drawClock()
 }
@@ -189,7 +193,11 @@ function openLog(single){
  $('saveLog').onclick=()=>{commit();closeDialog();notify(canSave?'Training log saved':'Saved for this session')};
  $('import').onclick=()=>{commit();$('importFile').click()};
  $('importFile').onchange=ev=>{const file=ev.target.files[0];ev.target.value='';if(file)readImport(file)};
- $('export').onclick=()=>{commit();let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts']];
+ $('export').onclick=()=>{commit();exportCsv()}
+}
+// Every logged set in all weeks, with real dates, for a backup or the next plan.
+function exportCsv(){
+ let rows=[['Week','Day','Exercise','Target','Completed sets or activities','Set numbers','Session warm-up','Exercise warm-up','Result','Set results','Position','Selected','Week 1 starts','Date']];
  for(let a=0;a<3;a++)names.map((_,b)=>dayAt(a,b)).forEach((day,b)=>day.ex.forEach((_,c)=>options(a,b,c).forEach(name=>{
  const ex=variant(a,b,c,name),k=logKey(a,b,c,name),checked=mem.marks[k]||[],results=setsOf(k);
  // List a swap only if it is selected or holds results.
@@ -197,16 +205,16 @@ function openLog(single){
  const nums=checked.flatMap((yes,n)=>yes?[n+1]:[]);
  const intro=day.warm?(mem.prefs['intro-'+a+'-'+b]?'Done':'Unchecked'):'';
  const prep=prepLabel(ex)?(mem.prefs['warm-'+k]?'Done':'Unchecked'):'';
- rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start??firstMonday])
+ rows.push([a+1,names[b],ex.name,dose(ex,a),nums.length,['lift','hold'].includes(ex.type)?nums.join(', '):'',intro,prep,mem.notes[k]||'',results.map(x=>'Set '+(x.z+1)+': '+setText(x,ex)).join('; '),c+1,name===chosen(a,b,c)?'Yes':'No',mem.prefs.start??firstMonday,dateOf(a,b)])
  })));
  let blob=new Blob(['\uFEFF'+rows.map(r=>r.map(v=>'"'+(''+v).replace(/^[=+@\-\t\r]/,x=>"'"+x).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='v-taper-log-'+isoDate(today())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 }
 $('logbook').onclick=()=>openLog(false);
-$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start??firstMonday)+'"></label><h3>Save for offline use</h3><p>Open the PDF in Safari, tap Share and choose Save to Files. It includes the training log and muscle maps. Timers run on this page.</p><div class="tools"><a class="solid" href="workout.pdf">Open PDF</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
- '<h3>This block</h3><p>Week 1 is different. Monday’s session moves to Tuesday, Wednesday mixes upper body and core, Thursday pairs the long run with a short gym session, and Friday to Sunday need no gym. Weeks 2 and 3 add a light leg press on Wednesday and three optional wake-up moves on Thursday. The plan finishes on 17 January.</p>'+
+$('guide').onclick=()=>{showDialog('Three-week guide','<h3>Programme start</h3><p>The app opens on today’s session, counted from this date.</p><label>First Monday<input type="date" id="startDate" value="'+(mem.prefs.start??firstMonday)+'"></label><h3>Without a signal</h3><p>Open this page once with a signal. After that it also opens without one, with your plan and results.</p><p>The PDF shows the original plan, before the changes made for this block.</p><div class="tools"><a class="border" href="workout.pdf">Original plan (PDF)</a><a class="border" href="workout.zip" download>Download ZIP</a></div>'+weeks.map((s,k)=>'<h3>Week '+(k+1)+'</h3><p>'+s+'</p>').join('')+
+ '<h3>This block</h3><p>Week 1 is different: Monday’s session moves to Tuesday, Wednesday mixes upper body and core, Thursday pairs the long run with a short gym session, and Friday to Sunday need no gym. In weeks 2 and 3, Tuesday’s run is easy and Wednesday’s is hard. Wednesday adds light split squats, and its circuit is optional. Tuesday and Saturday add calf raises. The block finishes on 17 January.</p>'+
  '<h3>Monday’s 55 minutes</h3><p>0–8 warm-up · 8–16 cleans · 16–26 front squats · 26–41 alternate pull-ups and presses · 41–49 Romanian deadlifts · 49–55 lateral raises.</p><p>If Tuesday is a hard run, keep Monday’s squats to two sets and skip deadlifts if needed. Cut a press or squat set if time runs short.</p>'+
- '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. Skip it when your legs feel heavy or when the long run is less than 48 hours away.</p>'+
+ '<h3>Wednesday’s circuit</h3><p>Use a moderate bell. Alternate swings and farmer’s carries each minute at 6/10 effort. March for 25 seconds if space is tight. It is optional in this block. Skip it when your legs feel heavy.</p>'+
  '<h3>Friday’s 12–16 km</h3><p>Keep Thursday easy. If you move the long run to Saturday, swap the full Friday and Saturday sessions. Sunday stays free. Stop for pain or a change in stride.</p>'+
  '<h3>Machine taken?</h3><p>Tap Swap next to the exercise name. The swap applies to that day only and keeps its own results.</p>'+
  '<h3>How heavy?</h3><p>1RM is the most you could lift once. Most people do not know theirs, so go by the reps left. If you could do more than the reps shown as left, add weight. If you could do fewer, take some off. The percentages are estimates.</p>'+

@@ -254,6 +254,10 @@ nav button.today[aria-current=true]{text-decoration:underline;text-underline-off
 .metrics.four .metric{padding-left:4%}.metrics.four .metric:first-child{padding:0}
 .metrics.four strong{font-size:25px}
 
+/* Offer the next exercise once this one is done */
+.nextup{margin-top:12px}.nextup button{width:100%;min-height:50px;font-size:15px;gap:8px}
+.nextup p{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 10px;font-weight:650;color:var(--lime)}.nextup p .icon{width:18px;height:18px}
+
 /* The phone layout keeps the plan and current lift in one continuous page. */
 @media(max-width:960px){
  :root{--gutter:14px;--pad-bottom:env(safe-area-inset-bottom,0px);--dock-size:calc(119px + var(--pad-bottom))}

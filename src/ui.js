@@ -123,7 +123,7 @@ function renderSets(){
  let e=current(),n=count(e),a=mem.marks[key()]||[],isLift=['hold','lift'].includes(e.type);
  const mine=gauge[e.name],plain=()=>`<div class="setrow">${Array.from({length:n},(_,z)=>`<button data-set="${z}" class="set ${a[z]?'checked':''}" aria-pressed="${!!a[z]}" aria-label="${isLift?'Set '+(z+1):'Activity'} completed">${a[z]?ic('check'):''}${isLift?z+1:a[z]?'Completed':'Mark complete'}</button>`).join('')}</div>`;
  const noun=mine?'note':isLift?'note':'result';
- $('sets').innerHTML=`<div class="setinfo row"><span class="small">${isLift?'Sets completed':'Activity'}${isLift?' · '+a.filter(Boolean).length+'/'+n:''}</span><button class="link" id="add">${ic('pen')}${mem.notes[key()]?'Edit '+noun:(noun==='note'?'Add ':'Log ')+noun}</button></div>${mine?setRows(e):plain()}`;
+ $('sets').innerHTML=`<div class="setinfo row"><span class="small">${isLift?'Sets completed':'Activity'}${isLift?' · '+a.filter(Boolean).length+'/'+n:''}</span><button class="link" id="add">${ic('pen')}${mem.notes[key()]?'Edit '+noun:(noun==='note'?'Add ':'Log ')+noun}</button></div>${mine?setRows(e):plain()}${nextControl()}`;
  if(mine)bindSets(e);
  $('add').onclick=()=>openLog(true);
 }

@@ -77,7 +77,24 @@ function markSet(n){
  a[n]=!a[n];mem.marks[key()]=a;
  if(a[n])carryLoad(n)
  persist();renderSets();plan();drawQuick();
- if(done(i))notify(current().name+' complete');
+
+}
+// What to offer once an exercise is done: the next unfinished one, then any skipped earlier, then optional work.
+function nextUp(){
+ if(!done(i))return -1;
+ const all=exercises().map((_,k)=>k),order=[...all.slice(i+1),...all.slice(0,i)];
+ return order.find(k=>!settled(k))??order.find(k=>!done(k))??-1
+}
+function nextControl(){
+ if(!done(i))return '';
+ const k=nextUp();
+ if(k<0)return `<div class="nextup"><p>${ic('check')}Session complete</p><button id="nextUp" class="border">Back to plan</button></div>`;
+ const e=exAt(w,d,k);
+ return `<div class="nextup"><button id="nextUp" class="solid">${e.optional?'Optional':'Next'}: ${e.name}${ic('next')}</button></div>`
+}
+function goNext(){
+ const k=nextUp();
+ if(k>=0)move(w,d,k,true);else goTop()
 }
 const goTop=()=>window.scrollTo({top:0,behavior:'instant'});
 function inspectExercise(){
@@ -87,7 +104,11 @@ function inDetail(){
  return $('work').getBoundingClientRect().top<Math.min(160,innerHeight/3);
 }
 function alignSelection(detail){
- if(!phone.matches)return;
+ if(!phone.matches){
+  // On a wide screen, only scroll when the top of the exercise is out of sight.
+  if(detail&&$('work').getBoundingClientRect().top<0)$('work').scrollIntoView({block:'start',behavior:'instant'});
+  return
+ }
  if(detail){inspectExercise();return}
  const active=$('plan').querySelector('[aria-current=true]');
  if(!active)return;
@@ -124,6 +145,7 @@ document.addEventListener('click',ev=>{
  if(b.dataset.day!=null&&Number(b.dataset.day)!==d)navigate(w,Number(b.dataset.day),0);
  if(b.dataset.set!=null)markSet(Number(b.dataset.set));
  if(b.id==='prepSet')checkPrep();
+ if(b.id==='nextUp')goNext();
 });
 // Redrawing a control removes the focused button. Put keyboard focus back on its replacement.
 let refocus;
@@ -153,8 +175,15 @@ function drawQuick(){
  const b=$('quick');
  if(!b)return;
  const ready=lift&&!waiting&&next!==undefined;
- $('timer').classList.toggle('has-quick',ready);
- b.hidden=!ready;
+ // A rest carries over to the next lift. Other timers must finish or be stopped first.
+ const onward=next===undefined&&!isWarm&&nextUp()>=0&&(!waiting||e.type==='lift');
+ $('timer').classList.toggle('has-quick',ready||onward);
+ b.hidden=!ready&&!onward;
+ if(onward){
+  b.innerHTML='Next'+ic('next');
+  b.setAttribute('aria-label','Next: '+exAt(w,d,nextUp()).name);
+  b.onclick=goNext
+ }
  if(ready){
   b.innerHTML=ic('check')+(last?'Finish set '+(next+1):'Set '+(next+1)+' + rest');
   b.setAttribute('aria-label',last?'Complete final set':'Complete set '+(next+1)+' and start rest');

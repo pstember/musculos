@@ -156,6 +156,29 @@ async function verify(browser) {
   assert(csv.includes('"1, 3","Done","Done","45 kg × 2"'));
   await tap('#close');
 
+  // Finishing an exercise offers the next one, under the sets and in the bottom bar.
+  const before = await p.evaluate(() => JSON.stringify(mem));
+  await p.evaluate(() => { mem.marks={}; timer=blank(); isWarm=false; persist(); i=1; render(); });
+  assert.equal(await p.locator('#nextUp').count(),0);
+  await tap('[data-set="0"]');
+  assert.equal(await p.locator('#nextUp').count(),0);
+  await tap('[data-set="1"]');
+  assert.equal((await read('#nextUp')).trim(),'Next: Strict pull-up');
+  await tap('#nextUp');
+  assert.equal(await read('#exercise h2'),'Strict pull-up');
+  assert(await p.evaluate(() => Math.abs($('work').getBoundingClientRect().top)<40));
+  await tap('[data-set="0"]'); await tap('[data-set="1"]');
+  assert.equal(await p.getAttribute('#quick','aria-label'),'Next: Incline dumbbell press');
+  await tap('#quick');
+  assert.equal(await read('#exercise h2'),'Incline dumbbell press');
+  // The last one goes back to anything skipped, then says the session is complete.
+  await p.evaluate(() => { days[0].ex.forEach((_,k) => { if(k!==0) mem.marks[key(k)]=Array(count(exAt(w,d,k))).fill(true); }); i=6; persist(); render(); });
+  assert.equal((await read('#nextUp')).trim(),'Next: Hang power clean');
+  await p.evaluate(() => { mem.marks[key(0)]=Array(4).fill(true); persist(); render(); });
+  assert.match(await read('.nextup'),/Session complete/);
+  assert.equal(await p.locator('#quick').isVisible(),false);
+  await p.evaluate(old => { mem=JSON.parse(old); i=0; persist(); render(); goTop(); },before);
+
   // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
   const drawings = await p.evaluate(() => {
     const issues = [];
@@ -487,7 +510,7 @@ async function verify(browser) {
           for(const el of [document.documentElement,...document.querySelectorAll('.timerbtns,#warmup,#warmup li,#work,.metric,.item,#session,.setline,.titlebar,.past')]){
             if(el.scrollWidth>el.clientWidth+2) problem((el.className||el.id||'page')+' overflow');
           }
-          for(const el of document.querySelectorAll('#days button,.item,#warm,#thumb button,.timerbtns button,#prepSet,#swap,#useLoad,.setline button,.setline input')){
+          for(const el of document.querySelectorAll('#days button,.item,#warm,#thumb button,.timerbtns button,#prepSet,#nextUp,#swap,#useLoad,.setline button,.setline input')){
             if(area(el).width && (area(el).width<44 || area(el).height<44)) problem('small target '+el.outerHTML.slice(0,60));
           }
           mem.prefs['swap-'+slot(wk,day,k)] = '';

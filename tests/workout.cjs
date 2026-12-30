@@ -182,7 +182,7 @@ async function verify(browser) {
   // Every exercise needs a drawing and three tips. Hands, feet and head stay in frame, and limbs keep their length.
   const drawings = await p.evaluate(() => {
     const issues = [];
-    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),'Calf raise','Easy run','Progressive run','Mile repeats','On Off Ks','Glute bridge','Bird dog','Band pull-apart',...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
+    for (const name of new Set([...days.flatMap(day => day.ex.map(e => e.name)),...Object.keys(spare),'Hammer curl','Rope pushdown','Calf raise','Easy run','Progressive run','Mile repeats','On Off Ks','Glute bridge','Bird dog','Band pull-apart',...Object.values(warmSteps).flat().map(step => step[3]).filter(Boolean),...Object.values(swapsFor).flat()])) {
       if (!moves[name]) { issues.push(name+': no movement'); continue; }
       for (const m of moves[name].parts || [moves[name]]) {
         if (m.tips.length!==3 || m.tips.some(t => !t)) issues.push(name+': tips');
@@ -493,9 +493,10 @@ async function verify(browser) {
     'Wed Short easy run Easy effort, Thu Long run 12 km, Fri Easy run 4 km, Sat Recovery run 6.5 km, Sun On Off Ks 8 km',
     'Tue Easy run 7 km, Wed Progressive run 8 km, Fri Long run 14 km, Sat Recovery run 7 km',
     'Tue Easy run 6 km, Wed Mile repeats 8 km, Fri Long run 16 km, Sat Recovery run 8 km']);
-  assert.deepEqual(await p.evaluate(() => [1,2,5].map(day => dayAt(1,day).ex.map(e => e.name+(e.optional?'?':'')).join(', '))),[
+  assert.deepEqual(await p.evaluate(() => [1,2,3,5].map(day => dayAt(1,day).ex.map(e => e.name+(e.optional?'?':'')).join(', '))),[
     'Easy run, Suitcase carry, Cable Pallof press, Dead bug, Calf raise',
-    'Progressive run, Chest-supported row, Seated dumbbell press, Split squat, Rope face pull, Kettlebell EMOM?',
+    'Progressive run, Chest-supported row, Seated dumbbell press, Split squat, Kettlebell EMOM?',
+    'Cable lateral raise, Rope face pull, Hammer curl, Rope pushdown, Relaxed swim, Open book?, Ankle rock?',
     'Neutral-grip pulldown, Machine chest press, Seated cable row, Cable lateral raise, Reverse pec deck, Calf raise, Recovery run']);
   assert.equal(await p.evaluate(() => { navigate(2,2,0); return $('warmup').innerText.includes('Chest-supported row'); }),true);
   // A different rep target converts the weight instead of repeating it.
@@ -507,9 +508,8 @@ async function verify(browser) {
     const x = [current().name,advice(current()).kg,document.querySelector('[data-load]').placeholder];
     mem = JSON.parse(old); return x;
   }),['Leg press',120,'–']);
-  assert.deepEqual(await p.evaluate(() => dayAt(1,3).ex.filter(e => e.optional).map(e => e.name)),['Glute bridge','Bird dog','Band pull-apart']);
   await p.evaluate(() => navigate(1,3,0));
-  assert.match(await read('#plan .counter'),/0 \/ 4 done/);
+  assert.match(await read('#plan .counter'),/0 \/ 5 done/);
   await choose(1);
   await p.evaluate(() => navigate(1,0,0));
   assert.match(await read('.past'),/Tuesday, week 1 60 kg × 2/);

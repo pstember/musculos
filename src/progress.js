@@ -43,7 +43,7 @@ const gauge={
  'Chest-supported row':{step:2,each:true},'Seated dumbbell press':{step:2,each:true},'Straight-arm pulldown':{step:2.5},
  'Rope face pull':{step:2.5},'Neutral-grip pulldown':{step:2.5},'Machine chest press':{step:2.5},'Seated cable row':{step:2.5},
  'Cable lateral raise':{step:1.25},'Reverse pec deck':{step:2.5},
- 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Calf raise':{step:0,kind:'reps'},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
+ 'Kettlebell swing':{step:0},'Split squat':{step:0,kind:'reps'},'Calf raise':{step:0,kind:'reps'},'Hammer curl':{step:1,each:true},'Rope pushdown':{step:2.5},'Leg press':{step:5},'Push-up':{step:0,kind:'reps'},
  'Dumbbell Romanian deadlift':{step:2,each:true},'One-arm dumbbell row':{step:2},'Standing dumbbell press':{step:2,each:true},
  'Dumbbell pullover':{step:2},'Bent-over rear raise':{step:1,each:true}
 };

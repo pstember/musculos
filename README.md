@@ -4,7 +4,7 @@
 
 Three strength sessions, four runs, two 30-minute swims and a Sunday rest day. The main leg work falls on Monday to allow recovery before Friday’s 12–16 km run. Lifting stops at 55 minutes including the warm-up.
 
-This block runs from 28 December 2026 to 17 January 2027. Week 1 differs because of a missed Monday and three days without a gym. In weeks 2 and 3, Tuesday's run is easy and Wednesday's is hard. Wednesday adds light split squats, Tuesday and Saturday add calf raises, and Thursday has optional moves. See [src/weeks.js](src/weeks.js). The PDF still shows the usual week.
+This block runs from 28 December 2026 to 17 January 2027. Week 1 differs because of a missed Monday and three days without a gym. In weeks 2 and 3, Tuesday's run is easy and Wednesday's is hard. Wednesday adds light split squats, Tuesday and Saturday add calf raises, and Thursday has light arm and shoulder work before the swim. See [src/weeks.js](src/weeks.js). The PDF still shows the usual week.
 
 ## Using the workout
 

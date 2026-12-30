@@ -27,21 +27,21 @@ const easyTuesday=km=>withRun({...days[1],tip:'Keep this run easy, so you are fr
 // The run leads on Wednesday. The circuit is optional: it is a hard running day and Friday is the long run.
 function hardWednesday(r){
  const [run]=withRun(days[2],r).ex.filter(e=>e.type==='run');
- const gym=days[2].ex.filter(e=>e.type!=='run').map(e=>e.name==='Straight-arm pulldown'?slowReps('Split squat','8–10',{...spare['Split squat'],sec:75}):e.type==='emom'?{...e,optional:true}:e);
- return {...days[2],title:'Hard run & full body',meta:['30–40 min',r.name+', '+r.reps],ex:[run,...gym],
+ const gym=days[2].ex.filter(e=>e.type!=='run'&&e.name!=='Rope face pull').map(e=>e.name==='Straight-arm pulldown'?slowReps('Split squat','8–10',{...spare['Split squat'],sec:75}):e.type==='emom'?{...e,optional:true}:e);
+ return {...days[2],title:'Hard run & full body',meta:['25–30 min',r.name+', '+r.reps],ex:[run,...gym],
   tip:'Run first. Eat, and lift a few hours later if you can. The split squats are light on purpose. The circuit is optional: skip it if your legs are tired, as Friday is the long run.'}
 }
-// Optional wake-up moves for Thursday.
-const wakeUp=(name,reps,cue,p,s,extra={})=>({name,type:'lift',sets:2,reps,sec:30,cue,p,s,optional:true,...extra});
-const lightDay={...days[3],tip:'Finished early or feeling fresh? Add the three optional moves at the end, about 6 minutes. They should wake you up, not tire you, so skip them if your legs feel heavy. '+days[3].tip,
- ex:[...days[3].ex,
-  wakeUp('Glute bridge','10','Lift your hips until your body makes a straight line from shoulders to knees. Lower slowly.','glutes','hams abs'),
-  wakeUp('Bird dog','6','Reach one arm forward and the opposite leg back. Keep your back flat and still.','abs lumbar','glutes shoulders',{side:true}),
-  wakeUp('Band pull-apart','12','Hold a light band in front of you with straight arms. Pull it apart until it touches your chest. No band? Skip this one.','rear upper','traps')
- ]};
+// Thursday has no run: light arms and shoulders, an easy swim, then sauna. No leg work before the long run.
+const armWork=(name,sec,cue,p,s)=>({name,type:'lift',sets:2,reps:'10–15',sec,left:3,cue,p,s});
+const relaxedDay={title:'Arms, shoulders & swim',meta:['15–20 min gym','30 min swim'],
+ tip:'A relaxed day. Lift light, swim easily, then finish with the sauna. A short cold plunge is fine at the very end, after the swim and sauna. Drink water first. No leg work, so you are fresh for tomorrow’s long run.',
+ ex:[from(5,'Cable lateral raise',{sets:2,left:3}),from(2,'Rope face pull',{left:3}),
+  armWork('Hammer curl',45,'Thumbs up, elbows by your sides. Curl without swinging and take two seconds to lower.','biceps','forearm'),
+  armWork('Rope pushdown',45,'Keep your elbows by your ribs. Push the rope down until your arms are straight, then return slowly.','triceps','forearm'),
+  from(3,'Relaxed swim'),...[from(3,'Open book'),from(3,'Ankle rock')].map(e=>({...e,optional:true}))]};
 const usualWeek=(tuesday,hard,long,sat)=>({
- 1:easyTuesday(tuesday),2:hardWednesday(hard),3:lightDay,
- 4:withRun(days[4],runOf('Long run',long,'Easy effort all the way. '+byBreath)),5:withRun({...days[5],ex:[...days[5].ex.slice(0,-1),calves,...days[5].ex.slice(-1)]},runOf('Recovery run',sat,easyCue)),
+ 1:easyTuesday(tuesday),2:hardWednesday(hard),3:relaxedDay,
+ 4:withRun(days[4],runOf('Long run',long,'Easy effort all the way. '+byBreath)),5:withRun({...days[5],ex:[...days[5].ex.slice(0,-1).map(e=>e.name==='Cable lateral raise'?{...e,sets:2}:e),calves,...days[5].ex.slice(-1)]},runOf('Recovery run',sat,easyCue)),
  6:{...days[6],tip:'Take the day off. Eat well and sleep. Export your results from the Logbook as a backup.'}
 });
 const changes={
